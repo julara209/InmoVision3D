@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import com.InmoVision3D.repository.Plano2DRepository;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -32,12 +34,14 @@ public class AdminViewController {
     private final UsuarioService usuarioService;
     private final InmuebleService inmuebleService;
     private final SolicitudService solicitudService;
+    private final Plano2DRepository planoRepository;
 
     public AdminViewController(UsuarioService usuarioService, InmuebleService inmuebleService,
-                                SolicitudService solicitudService) {
+                                SolicitudService solicitudService, Plano2DRepository planoRepository) {
         this.usuarioService = usuarioService;
         this.inmuebleService = inmuebleService;
         this.solicitudService = solicitudService;
+        this.planoRepository = planoRepository;
     }
 
     @GetMapping
@@ -62,6 +66,7 @@ public class AdminViewController {
         model.addAttribute("solicitudes", solicitudes);
         model.addAttribute("totalUsuarios", usuarios.size());
         model.addAttribute("totalInmuebles", inmuebles.size());
+        model.addAttribute("planos3d", planoRepository.countByDatos3dIsNotNull());
         model.addAttribute("solicitudesPendientes", solicitudesPendientes);
 
         // ── Métricas para la pestaña de Reportes ──

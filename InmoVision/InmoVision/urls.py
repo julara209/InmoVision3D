@@ -6,4 +6,5 @@ urlpatterns = [
     path("", RedirectView.as_view(pattern_name="inicio", permanent=False)),
     path("admin/", admin.site.urls),
     path("publicaciones/", include("publications.urls")),
+    path("mapa/", include("mapa.urls")),
 ]

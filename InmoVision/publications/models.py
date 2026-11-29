@@ -153,6 +153,13 @@ class Inmueble(models.Model):
                 "precio": "El precio debe ser mayor que cero."
             })
 
+        if len(self.observacion_revision or "") > 500:
+            # Es el largo de la columna `observacion_revision` en la tabla de Java.
+            raise ValidationError({
+                "observacion_revision":
+                "La observación no puede superar los 500 caracteres."
+            })
+
         if self.estado_revision in [
             self.EstadoRevision.RECHAZADA,
             self.EstadoRevision.DEVUELTA

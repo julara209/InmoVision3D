@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import views
+from . import views, views_reportes
 
 urlpatterns = [
     # Acceso
@@ -30,6 +30,24 @@ urlpatterns = [
     ),
 
     # Catálogo (inmuebles aprobados)
+    path(
+        "mis-estadisticas/",
+        views_reportes.mis_estadisticas,
+        name="mis_estadisticas"
+    ),
+
+    # Reportes del administrador
+    path(
+        "reportes/inmuebles/",
+        views_reportes.reporte_inmuebles,
+        name="reporte_inmuebles"
+    ),
+    path(
+        "reportes/publicaciones/",
+        views_reportes.reporte_publicaciones,
+        name="reporte_publicaciones"
+    ),
+
     path("catalogo/", views.catalogo, name="catalogo"),
     path(
         "catalogo/<int:pk>/",

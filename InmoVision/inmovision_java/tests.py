@@ -140,11 +140,6 @@ class ModelosJavaSoloLecturaTests(TestCase):
 
 
 class CampoBitTests(TestCase):
-    """
-    MariaDB guarda los boolean de Hibernate como bit(1) y el driver los
-    entrega como bytes: b'\\x00' y b'\\x01' son ambos "verdaderos" en Python.
-    """
-
     def convertir(self, valor):
         return CampoBit().from_db_value(valor, None, None)
 
@@ -232,8 +227,6 @@ class AdminDatosJavaTests(TestCase):
 
 
 class ConfiguracionSinSecretosTests(TestCase):
-    """T-01: ninguna credencial ni clave vive en el código del repositorio."""
-
     def leer(self, ruta):
         return Path(ruta).read_text(encoding="utf-8")
 

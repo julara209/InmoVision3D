@@ -1,6 +1,7 @@
 import csv
 import io
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.db import transaction
@@ -10,6 +11,9 @@ from django.views.decorators.cache import never_cache
 from .decorators import rol_requerido
 from .forms import CargaCSVForm, InicioSesionForm, RegistroClienteForm
 from .models import Inmueble, obtener_inmuebles_publicados
+from inmovision_java.models import UsuarioJava
+
+from .sincronizacion import crear_inmueble_en_java, sincronizar_sin_errores
 from .roles import (
     ROL_ADMINISTRADOR,
     ROL_CLIENTE,
@@ -39,6 +43,10 @@ def registro_cliente(request):
     if request.user.is_authenticated:
         return redirect("inicio")
 
+    if settings.REGISTRO_EN_SPRING:
+        # La cuenta se crea en Spring Boot para que sirva en los dos sistemas.
+        return redirect(f"{settings.SPRING_BASE_URL}/auth/registro")
+
     if request.method == "POST":
         form = RegistroClienteForm(request.POST)
 
@@ -65,7 +73,8 @@ def inicio(request):
     rol = rol_de(request.user)
 
     if rol == ROL_ADMINISTRADOR:
-        return redirect("admin:index")
+        # Su panel de inicio: cuánto hay por revisar y acceso a la revisión.
+        return redirect("reporte_publicaciones")
 
     if rol == ROL_PUBLICADOR:
         return redirect("panel_publicador")
@@ -88,6 +97,9 @@ def inicio(request):
 
 @rol_requerido(ROL_PUBLICADOR)
 def panel_publicador(request):
+    # Trae lo que el publicador acaba de publicar en Spring Boot.
+    sincronizar_sin_errores()
+
     inmuebles = Inmueble.objects.filter(publicador=request.user)
 
     return render(
@@ -133,6 +145,8 @@ def mis_observaciones(request):
 
 @rol_requerido(*TODOS_LOS_ROLES)
 def catalogo(request):
+    sincronizar_sin_errores()
+
     return render(
         request,
         "publications/catalogo.html",
@@ -171,11 +185,14 @@ def cargar_inmuebles_csv(request):
                 contenido = archivo.read().decode("utf-8-sig")
                 lector = csv.DictReader(io.StringIO(contenido))
 
+                # `java_id` y `estado_comercial` son opcionales. Sin `java_id`
+                # el inmueble se crea en la base de Spring Boot (pendiente).
                 requeridas = {
-                    "java_id", "titulo", "descripcion", "precio",
+                    "titulo", "descripcion", "precio",
                     "direccion", "ciudad", "tipo", "operacion",
-                    "estado_comercial", "area", "habitaciones", "banos"
+                    "area", "habitaciones", "banos"
                 }
+                propietario_java = None
 
                 if not lector.fieldnames or not requeridas.issubset(
                     set(lector.fieldnames)
@@ -187,12 +204,23 @@ def cargar_inmuebles_csv(request):
 
                     for numero, fila in enumerate(lector, start=2):
                         try:
-                            java_id = int(fila["java_id"])
+                            texto_id = (fila.get("java_id") or "").strip()
+                            java_id = int(texto_id) if texto_id else None
 
-                            if java_id in ids_archivo:
+                            if java_id is None:
+                                if propietario_java is None:
+                                    propietario_java = UsuarioJava.objects.filter(
+                                        email__iexact=request.user.email
+                                    ).first()
+                                if propietario_java is None:
+                                    raise ValueError(
+                                        "Tu cuenta no existe en Spring Boot: inicia sesión con "
+                                        "tu cuenta de Spring o indica la columna java_id."
+                                    )
+                            elif java_id in ids_archivo:
                                 raise ValueError("El ID está repetido en el archivo.")
-
-                            ids_archivo.add(java_id)
+                            else:
+                                ids_archivo.add(java_id)
 
                             inmueble = Inmueble(
                                 java_id=java_id,
@@ -203,7 +231,10 @@ def cargar_inmuebles_csv(request):
                                 ciudad=fila["ciudad"].strip(),
                                 tipo=fila["tipo"].strip(),
                                 operacion=fila["operacion"].strip(),
-                                estado_comercial=fila["estado_comercial"].strip(),
+                                estado_comercial=(
+                                    (fila.get("estado_comercial") or "").strip()
+                                    or Inmueble.EstadoComercial.DISPONIBLE
+                                ),
                                 area=float(fila["area"]) if fila["area"].strip() else None,
                                 habitaciones=int(fila["habitaciones"]) if fila["habitaciones"].strip() else None,
                                 banos=int(fila["banos"]) if fila["banos"].strip() else None,
@@ -213,7 +244,10 @@ def cargar_inmuebles_csv(request):
                                 estado_revision=Inmueble.EstadoRevision.PENDIENTE
                             )
 
-                            inmueble.full_clean()
+                            # Sin java_id aún no hay id que validar: se asigna al crearlo en Java.
+                            inmueble.full_clean(
+                                exclude=["java_id"] if java_id is None else None
+                            )
                             inmuebles.append(inmueble)
 
                         except Exception as error:
@@ -223,6 +257,12 @@ def cargar_inmuebles_csv(request):
                         try:
                             with transaction.atomic():
                                 for inmueble in inmuebles:
+                                    if inmueble.java_id is None:
+                                        inmueble.java_id = crear_inmueble_en_java(
+                                            inmueble, propietario_java
+                                        )
+                                        inmueble.propietario_java_id = propietario_java.pk
+                                        inmueble.propietario_apellido = propietario_java.apellido
                                     inmueble.save()
                             creados = len(inmuebles)
                         except Exception as error:
