@@ -5,6 +5,7 @@ from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 
+from .models import Inmueble
 from .roles import GRUPO_CLIENTE, crear_grupos_y_permisos
 
 User = get_user_model()
@@ -195,3 +196,141 @@ class RegistroClienteForm(forms.Form):
         usuario.groups.add(grupo)
 
         return usuario
+
+
+# ---------------------------------------------------------------------------
+# Filtros de los reportes (HU-012 y HU-013)
+# ---------------------------------------------------------------------------
+
+def _campo_select(etiqueta, opciones):
+    return forms.ChoiceField(
+        label=etiqueta,
+        required=False,
+        choices=opciones,
+        widget=forms.Select(attrs={"class": "form-control"}),
+        error_messages={"invalid_choice": "Elige una opción de la lista."},
+    )
+
+
+def _campo_precio(etiqueta, ejemplo):
+    return forms.DecimalField(
+        label=etiqueta,
+        required=False,
+        min_value=0,
+        max_digits=14,
+        decimal_places=2,
+        widget=forms.NumberInput(
+            attrs={
+                "class": "form-control",
+                "min": "0",
+                "step": "any",
+                "placeholder": ejemplo,
+            }
+        ),
+        error_messages={
+            "invalid": "Escribe un número válido.",
+            "min_value": "El precio no puede ser negativo.",
+            "max_digits": "El número es demasiado grande.",
+            "max_decimal_places": "Usa máximo 2 decimales.",
+            "max_whole_digits": "El número es demasiado grande.",
+        },
+    )
+
+
+def _campo_fecha(etiqueta):
+    return forms.DateField(
+        label=etiqueta,
+        required=False,
+        widget=forms.DateInput(
+            attrs={"class": "form-control", "type": "date"},
+            format="%Y-%m-%d",
+        ),
+        error_messages={"invalid": "Escribe una fecha válida."},
+    )
+
+
+class FiltroInmueblesForm(forms.Form):
+    """Filtros del reporte de inmuebles. Todos son opcionales y se combinan."""
+
+    tipo = _campo_select(
+        "Tipo de inmueble",
+        [("", "Todos")] + list(Inmueble.TipoInmueble.choices),
+    )
+    operacion = _campo_select(
+        "Modalidad",
+        [("", "Todas")] + list(Inmueble.TipoOperacion.choices),
+    )
+    ciudad = _campo_select("Ubicación", [("", "Todas")])
+    precio_min = _campo_precio("Precio mínimo", "0")
+    precio_max = _campo_precio("Precio máximo", "Sin límite")
+    estado_revision = _campo_select(
+        "Estado de publicación",
+        [("", "Todos")] + list(Inmueble.EstadoRevision.choices),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        # Las ubicaciones disponibles salen de los datos reales.
+        ciudades = (
+            Inmueble.objects.exclude(ciudad="")
+            .values_list("ciudad", flat=True)
+            .distinct()
+            .order_by("ciudad")
+        )
+        self.fields["ciudad"].choices = [("", "Todas")] + [
+            (ciudad, ciudad) for ciudad in ciudades
+        ]
+
+    def clean(self):
+        datos = super().clean()
+        minimo = datos.get("precio_min")
+        maximo = datos.get("precio_max")
+
+        if minimo is not None and maximo is not None and minimo > maximo:
+            self.add_error(
+                "precio_max",
+                "El precio máximo no puede ser menor que el mínimo.",
+            )
+
+        return datos
+
+
+class FiltroPublicacionesForm(forms.Form):
+    """Filtros del reporte de publicaciones por estado."""
+
+    fecha_desde = _campo_fecha("Recibidas desde")
+    fecha_hasta = _campo_fecha("Recibidas hasta")
+    publicador = _campo_select("Publicador", [("", "Todos")])
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        opciones = [("", "Todos")]
+
+        if Inmueble.objects.filter(publicador__isnull=True).exists():
+            opciones.append(("sin", "(Sin publicador)"))
+
+        usuarios = (
+            User.objects.filter(inmuebles_publicados__isnull=False)
+            .distinct()
+            .order_by("first_name", "username")
+        )
+        for usuario in usuarios:
+            nombre = usuario.first_name or usuario.username
+            opciones.append((str(usuario.pk), f"{nombre} ({usuario.email})"))
+
+        self.fields["publicador"].choices = opciones
+
+    def clean(self):
+        datos = super().clean()
+        desde = datos.get("fecha_desde")
+        hasta = datos.get("fecha_hasta")
+
+        if desde and hasta and desde > hasta:
+            self.add_error(
+                "fecha_hasta",
+                "La fecha final no puede ser anterior a la inicial.",
+            )
+
+        return datos

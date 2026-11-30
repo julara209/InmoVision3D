@@ -1,0 +1,13 @@
+{% load l10n %}
+<div class="barras">
+    {% for fila in filas %}
+        <div class="barra-fila">
+            <span class="barra-etiqueta" title="{{ fila.etiqueta }}">{{ fila.etiqueta }}</span>
+            <div class="barra-pista">
+                <div class="barra-relleno" style="width: {{ fila.ancho|unlocalize }}%;{% if fila.color %} background: {{ fila.color }};{% endif %}"></div>
+            </div>
+            <span class="barra-valor">{{ fila.total }}</span>
+            {% if con_promedio %}<span class="barra-extra">Promedio: ${{ fila.promedio|floatformat:"0g" }}</span>{% endif %}
+        </div>
+    {% endfor %}
+</div>

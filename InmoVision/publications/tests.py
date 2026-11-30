@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from .forms import MENSAJE_LOGIN_INVALIDO
@@ -359,6 +359,8 @@ class CerrarSesionTests(TestCase):
         self.assertEqual(respuesta.status_code, 405)
 
 
+# El formulario de registro propio de Django solo está activo con REGISTRO_EN_SPRING=False.
+@override_settings(REGISTRO_EN_SPRING=False)
 class RegistroClienteTests(TestCase):
 
     def datos(self, **cambios):
@@ -601,6 +603,8 @@ class PermisosPorRolTests(TestCase):
         self.assertEqual(inmueble.estado_revision, Inmueble.EstadoRevision.PENDIENTE)
 
 
+# El formulario de registro propio de Django solo está activo con REGISTRO_EN_SPRING=False.
+@override_settings(REGISTRO_EN_SPRING=False)
 class ProteccionCsrfTests(TestCase):
 
     def test_login_sin_token_csrf_es_rechazado(self):
@@ -658,6 +662,8 @@ ESTATICOS = (
 )
 
 
+# El formulario de registro propio de Django solo está activo con REGISTRO_EN_SPRING=False.
+@override_settings(REGISTRO_EN_SPRING=False)
 class DisenoIgualAJavaTests(TestCase):
 
     def test_existen_todos_los_archivos_estaticos(self):

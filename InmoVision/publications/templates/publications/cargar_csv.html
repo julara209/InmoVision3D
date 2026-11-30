@@ -29,6 +29,11 @@
             {{ form.archivo }}
             {{ form.archivo.errors }}
             <span class="form-hint">Selecciona un archivo CSV con los inmuebles (máximo 2 MB).</span>
+            <span class="form-hint">
+                Columnas: titulo, descripcion, precio, direccion, ciudad, tipo, operacion,
+                area, habitaciones, banos. Opcionales: estado_comercial y java_id
+                (sin java_id, el inmueble se crea también en la aplicación Spring Boot).
+            </span>
         </div>
 
         <button type="submit" class="btn btn-primary">Cargar inmuebles</button>

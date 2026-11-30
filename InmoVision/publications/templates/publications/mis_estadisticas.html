@@ -1,0 +1,75 @@
+{% extends "publications/base.html" %}
+
+{% block titulo %}Mis estadísticas - InmoVision 3D{% endblock %}
+
+{% block contenido %}
+<h1 class="page-title">Mis estadísticas</h1>
+<p class="page-sub">Resumen de las propiedades que tú publicaste.</p>
+
+{% if not hay_inmuebles %}
+    <div class="vacio">
+        <strong>Todavía no tienes inmuebles publicados.</strong>
+        <p style="margin-top: 6px;">Carga un archivo CSV para empezar a ver tus estadísticas.</p>
+        <p style="margin-top: 14px;"><a class="btn btn-primary" href="{% url 'cargar_inmuebles_csv' %}">Cargar inmuebles</a></p>
+    </div>
+{% else %}
+    <div class="stats">
+        <div class="stat"><span>Mis inmuebles</span><strong>{{ total }}</strong></div>
+        <div class="stat"><span>Aprobados</span><strong>{{ aprobadas }}</strong></div>
+        <div class="stat"><span>Pendientes</span><strong>{{ pendientes }}</strong></div>
+        <div class="stat"><span>Precio promedio</span><strong>${{ resumen.promedio|floatformat:"0g" }}</strong></div>
+        {% if interes_disponible %}
+            <div class="stat"><span>Favoritos recibidos</span><strong>{{ total_favoritos }}</strong></div>
+            <div class="stat"><span>Solicitudes recibidas</span><strong>{{ total_solicitudes }}</strong></div>
+        {% endif %}
+    </div>
+
+    <div class="graficas dos">
+        <div class="panel">
+            <h2>Por estado de revisión</h2>
+            <p class="ayuda">Cuántas de mis publicaciones están en cada estado</p>
+            {% include "publications/_barras.html" with filas=estados %}
+        </div>
+        <div class="panel">
+            <h2>Por tipo de inmueble</h2>
+            <p class="ayuda">Cantidad y precio promedio</p>
+            {% include "publications/_barras.html" with filas=por_tipo con_promedio=True %}
+        </div>
+    </div>
+
+    <h2 style="font-size: 1.3rem; margin-bottom: 6px;">Mis propiedades</h2>
+    {% if interes_disponible %}
+        <p class="ayuda" style="margin-bottom: 12px;">Ordenadas por el interés que generan (favoritos + solicitudes).</p>
+    {% else %}
+        <p class="ayuda" style="margin-bottom: 12px;">Los favoritos y las solicitudes no están disponibles en este entorno.</p>
+    {% endif %}
+
+    <div class="tabla-wrap">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Tipo</th>
+                    <th>Precio</th>
+                    <th>Revisión</th>
+                    {% if interes_disponible %}<th>Favoritos</th><th>Solicitudes</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for inmueble in inmuebles %}
+                    <tr>
+                        <td><a href="{% url 'detalle_inmueble_propio' inmueble.pk %}">{{ inmueble.titulo }}</a></td>
+                        <td>{{ inmueble.get_tipo_display }}</td>
+                        <td>${{ inmueble.precio|floatformat:"0g" }}</td>
+                        <td><span class="chip {{ inmueble.estado_revision }}">{{ inmueble.get_estado_revision_display }}</span></td>
+                        {% if interes_disponible %}
+                            <td>{{ inmueble.favoritos }}</td>
+                            <td>{{ inmueble.solicitudes }}</td>
+                        {% endif %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endif %}
+{% endblock %}

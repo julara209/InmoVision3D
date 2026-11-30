@@ -1,37 +1,49 @@
 {% extends "publications/base.html" %}
+{% load static %}
 
 {% block titulo %}Catálogo - InmoVision 3D{% endblock %}
+{% block body_class %}app-page catalogo-ancho{% endblock %}
 
 {% block contenido %}
 <h1 class="page-title">Inmuebles disponibles</h1>
 <p class="page-sub">Solo se muestran publicaciones aprobadas por un administrador.</p>
 
+{% static 'publications/img/logo.png' as sin_foto %}
+
 {% if inmuebles %}
-    <div class="tabla-wrap">
-        <table class="tabla">
-            <thead>
-                <tr>
-                    <th>Título</th>
-                    <th>Tipo</th>
-                    <th>Ciudad</th>
-                    <th>Operación</th>
-                    <th>Precio</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for inmueble in inmuebles %}
-                    <tr>
-                        <td>
-                            <a href="{% url 'detalle_inmueble_publico' inmueble.pk %}">{{ inmueble.titulo }}</a>
-                        </td>
-                        <td>{{ inmueble.get_tipo_display }}</td>
-                        <td>{{ inmueble.ciudad|default:"-" }}</td>
-                        <td>{{ inmueble.get_operacion_display }}</td>
-                        <td>${{ inmueble.precio|floatformat:"0g" }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    {# Mismas tarjetas que el catálogo de la aplicación Java (clases de styles.css) #}
+    <div class="inmuebles-grid">
+        {% for inmueble in inmuebles %}
+            <div class="inmueble-card">
+                <div class="card-image">
+                    <a href="{% url 'detalle_inmueble_publico' inmueble.pk %}">
+                        <img src="{{ inmueble.imagen_principal_url|default:sin_foto }}" alt="{{ inmueble.titulo }}">
+                    </a>
+                    <span class="card-badge {% if inmueble.operacion == 'ARRIENDO' %}arriendo{% endif %}">{{ inmueble.get_operacion_display }}</span>
+                </div>
+                <div class="card-content">
+                    <h3><a href="{% url 'detalle_inmueble_publico' inmueble.pk %}">{{ inmueble.titulo }}</a></h3>
+                    <p class="card-location">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                            <circle cx="12" cy="10" r="3"/>
+                        </svg>
+                        <span>{{ inmueble.direccion }}{% if inmueble.ciudad %}, {{ inmueble.ciudad }}{% endif %}</span>
+                    </p>
+                    <div class="card-features">
+                        <span>{{ inmueble.habitaciones|default:0 }} Hab.</span>
+                        <span>{{ inmueble.banos|default:0 }} Baños</span>
+                        <span>{{ inmueble.area|default:0|floatformat:"0g" }} m²</span>
+                    </div>
+                    <p class="card-price">
+                        ${{ inmueble.precio|floatformat:"0g" }}{% if inmueble.operacion == 'ARRIENDO' %} <span>/mes</span>{% endif %}
+                    </p>
+                    <div class="card-buttons">
+                        <a href="{% url 'detalle_inmueble_publico' inmueble.pk %}" class="btn-contacto">Ver Detalles</a>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
     </div>
 {% else %}
     <div class="vacio">Todavía no hay inmuebles aprobados.</div>

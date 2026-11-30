@@ -7,6 +7,7 @@ import com.InmoVision3D.model.enums.EstadoPublicacion;
 import com.InmoVision3D.repository.FavoritoRepository;
 import com.InmoVision3D.repository.InmuebleRepository;
 import com.InmoVision3D.repository.UsuarioRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -29,6 +30,10 @@ public class HomeController {
     private final InmuebleRepository inmuebleRepository;
     private final UsuarioRepository usuarioRepository;
     private final FavoritoRepository favoritoRepository;
+
+    /** URL del módulo Django que dibuja el mapa (vacía = la sección del mapa no se muestra). */
+    @Value("${app.mapa-url:}")
+    private String mapaUrl;
 
     public HomeController(InmuebleRepository inmuebleRepository,
                            UsuarioRepository usuarioRepository,
@@ -56,6 +61,7 @@ public class HomeController {
         model.addAttribute("inmuebles", destacados);
         model.addAttribute("favoritosIds", favoritosDelUsuario(usuarioActual));
         model.addAttribute("usuarioActual", usuarioActual);
+        model.addAttribute("mapaUrl", mapaUrl);
 
         return "home";
     }

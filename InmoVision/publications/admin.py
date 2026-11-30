@@ -2,7 +2,9 @@
 from django import forms
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError, transaction
 from django.utils import timezone
+from django.utils.html import format_html
 
 from .models import (
     Inmueble,
@@ -12,7 +14,15 @@ from .models import (
     Modalidad,
     Ubicacion,
 )
+from mapa.geocodificacion import geocodificar_lote
+from mapa.models import UbicacionInmueble
+
 from .roles import es_administrador
+from .sincronizacion import (
+    MAX_OBSERVACION_JAVA,
+    escribir_revision_en_java,
+    importar_desde_java,
+)
 
 
 class InmuebleAdminForm(forms.ModelForm):
@@ -133,9 +143,33 @@ class InmuebleAdminForm(forms.ModelForm):
         return cleaned_data
 
 
+class UbicacionInline(admin.StackedInline):
+    """Coordenadas del inmueble: solo los inmuebles ubicados salen en el mapa."""
+
+    model = UbicacionInmueble
+    fields = ("latitud", "longitud")
+    extra = 1
+    max_num = 1
+    verbose_name = "ubicación en el mapa"
+    verbose_name_plural = "ubicación en el mapa"
+
+
 class ImagenInmuebleInline(admin.TabularInline):
     model = ImagenInmueble
     extra = 0
+    fields = ("vista_previa", "url", "descripcion", "principal")
+    readonly_fields = ("vista_previa",)
+
+    @admin.display(description="Vista previa")
+    def vista_previa(self, obj):
+        if not obj or not obj.url:
+            return "—"
+        return format_html(
+            '<a href="{0}" target="_blank" rel="noopener">'
+            '<img src="{0}" alt="" '
+            'style="height:90px;border-radius:6px;object-fit:cover"></a>',
+            obj.url,
+        )
 
 
 class Plano2DInline(admin.TabularInline):
@@ -149,6 +183,7 @@ class InmuebleAdmin(admin.ModelAdmin):
 
     list_display = (
         "titulo",
+        "miniatura",
         "java_id",
         "tipo",
         "operacion",
@@ -181,6 +216,7 @@ class InmuebleAdmin(admin.ModelAdmin):
     )
 
     inlines = [
+        UbicacionInline,
         ImagenInmuebleInline,
         Plano2DInline,
     ]
@@ -189,6 +225,7 @@ class InmuebleAdmin(admin.ModelAdmin):
         "aprobar_publicaciones",
         "rechazar_publicaciones",
         "devolver_publicaciones",
+        "ubicar_en_el_mapa",
     ]
 
     # ------------------------------------------------------------------
@@ -196,6 +233,21 @@ class InmuebleAdmin(admin.ModelAdmin):
     # Un publicador (o un cliente) no ve ni modifica nada de este módulo,
     # aunque por error tuviera acceso al sitio de administración.
     # ------------------------------------------------------------------
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("imagenes")
+
+    @admin.display(description="Foto")
+    def miniatura(self, obj):
+        imagenes = list(obj.imagenes.all())
+        if not imagenes:
+            return "—"
+        foto = next((i for i in imagenes if i.principal), imagenes[0])
+        return format_html(
+            '<img src="{}" alt="" '
+            'style="height:48px;width:72px;object-fit:cover;border-radius:4px">',
+            foto.url,
+        )
+
     def has_module_permission(self, request):
         return es_administrador(request.user) and super().has_module_permission(request)
 
@@ -210,6 +262,45 @@ class InmuebleAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return es_administrador(request.user) and super().has_delete_permission(request, obj)
+
+    def changelist_view(self, request, extra_context=None):
+        # Antes de listar, trae lo que se publicó en Spring Boot.
+        if es_administrador(request.user):
+            try:
+                resumen = importar_desde_java()
+            except DatabaseError:
+                resumen = None
+                self.message_user(
+                    request,
+                    "No se pudo leer la base de datos de Spring Boot: ¿ya la "
+                    "iniciaste una vez para que cree las tablas?",
+                    messages.WARNING,
+                )
+            if resumen and resumen["nuevos"]:
+                self.message_user(
+                    request,
+                    f"Se importaron {resumen['nuevos']} inmueble(s) publicados en "
+                    "Spring Boot. Quedan pendientes de revisión.",
+                    messages.INFO,
+                )
+            if resumen and resumen["huerfanos"]:
+                self.message_user(
+                    request,
+                    f"{resumen['huerfanos']} inmueble(s) ya no existen en Spring Boot. "
+                    "Para quitarlos: python manage.py sincronizar_java --limpiar",
+                    messages.WARNING,
+                )
+        return super().changelist_view(request, extra_context)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change and {"estado_revision", "observacion_revision"} & set(form.changed_data):
+            if not escribir_revision_en_java(obj):
+                self.message_user(
+                    request,
+                    "El cambio quedó en Django, pero ese inmueble no existe en Spring Boot.",
+                    messages.WARNING,
+                )
 
     def get_actions(self, request):
         if not es_administrador(request.user):
@@ -233,20 +324,94 @@ class InmuebleAdmin(admin.ModelAdmin):
             )
             return False
 
-        for inmueble in queryset:
-            inmueble.estado_revision = estado
-            inmueble.administrador_revisor = request.user
-            inmueble.fecha_revision = timezone.now()
+        if any(
+            len(i.observacion_revision or "") > MAX_OBSERVACION_JAVA for i in queryset
+        ):
+            self.message_user(
+                request,
+                f"La observación no puede superar los {MAX_OBSERVACION_JAVA} caracteres.",
+                messages.ERROR,
+            )
+            return False
 
-            inmueble.save(
-                update_fields=[
-                    "estado_revision",
-                    "administrador_revisor",
-                    "fecha_revision",
-                ]
+        # Django y Java comparten base de datos: la decisión se guarda en la copia
+        # de Django y en la tabla real de Java, o en ninguna de las dos.
+        sin_java = []
+        with transaction.atomic():
+            for inmueble in queryset:
+                inmueble.estado_revision = estado
+                inmueble.administrador_revisor = request.user
+                inmueble.fecha_revision = timezone.now()
+
+                inmueble.save(
+                    update_fields=[
+                        "estado_revision",
+                        "administrador_revisor",
+                        "fecha_revision",
+                    ]
+                )
+
+                if not escribir_revision_en_java(inmueble):
+                    sin_java.append(inmueble.titulo)
+
+        if sin_java:
+            self.message_user(
+                request,
+                "No existen en Spring Boot (la decisión solo quedó en Django): "
+                + ", ".join(sin_java),
+                messages.WARNING,
             )
 
         return True
+
+    MAX_UBICAR_EN_PANEL = 25
+
+    @admin.action(description="Ubicar en el mapa (OpenStreetMap)")
+    def ubicar_en_el_mapa(self, request, queryset):
+        """Busca las coordenadas de la dirección con la API Nominatim."""
+        if not es_administrador(request.user):
+            raise PermissionDenied
+
+        if queryset.count() > self.MAX_UBICAR_EN_PANEL:
+            self.message_user(
+                request,
+                f"Selecciona máximo {self.MAX_UBICAR_EN_PANEL} inmuebles a la vez "
+                "(el servicio de mapas permite una consulta por segundo). Para "
+                "muchos usa: python manage.py geocodificar_inmuebles",
+                messages.ERROR,
+            )
+            return
+
+        resultado = geocodificar_lote(queryset)
+
+        if resultado.ubicados:
+            self.message_user(
+                request,
+                f"{len(resultado.ubicados)} inmueble(s) ubicado(s) en el mapa.",
+                messages.SUCCESS,
+            )
+
+        if resultado.omitidos:
+            self.message_user(
+                request,
+                f"{len(resultado.omitidos)} ya tenían ubicación y no se cambiaron.",
+                messages.INFO,
+            )
+
+        if resultado.sin_resultado:
+            nombres = ", ".join(i.titulo for i in resultado.sin_resultado)
+            self.message_user(
+                request,
+                f"No se encontró la dirección de: {nombres}. Escribe las "
+                "coordenadas a mano en la sección «Ubicación en el mapa».",
+                messages.WARNING,
+            )
+
+        for mensaje in sorted({mensaje for _, mensaje in resultado.errores}):
+            self.message_user(request, mensaje, messages.ERROR)
+
+        if resultado.interrumpido:
+            self.message_user(request, resultado.interrumpido, messages.ERROR)
 
     @admin.action(description="Aprobar publicaciones seleccionadas")
     def aprobar_publicaciones(self, request, queryset):

@@ -1,0 +1,4 @@
+<nav class="tabs" aria-label="Reportes">
+    <a href="{% url 'reporte_publicaciones' %}" class="{% if seccion == 'publicaciones' %}active{% endif %}">Publicaciones por estado</a>
+    <a href="{% url 'reporte_inmuebles' %}" class="{% if seccion == 'inmuebles' %}active{% endif %}">Inmuebles</a>
+</nav>

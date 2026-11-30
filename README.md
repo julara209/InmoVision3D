@@ -75,12 +75,12 @@ de administración y generación de reportes para la toma de decisiones.
 |---|---|
 | Backend | Java 21, Spring Boot 4.1.1 (Web MVC, Data JPA, Security, Validation) |
 | Vistas | Thymeleaf + thymeleaf-extras-springsecurity6 |
-| Base de datos | MariaDB 10.6+ (driver `mariadb-java-client`) |
+| Base de datos | MariaDB 10.11+ (driver `mariadb-java-client`) |
 | Reportes | Apache POI (Excel), OpenPDF (PDF), Apache POI (Word) |
 | Utilidades | Lombok |
 | Build | Maven |
-| Módulo complementario | Python 3, Django, pandas, mysqlclient |
-| Mapas | Leaflet + OpenStreetMap, API Nominatim (geocodificación) |
+| Módulo complementario | Python 3.12+, Django 6.1, mysqlclient, python-dotenv, bcrypt |
+| Mapas | Leaflet + OpenStreetMap (las coordenadas se registran en el panel de revisión) |
 
 ## Requisitos previos
 
@@ -103,9 +103,9 @@ Con Docker, como alternativa rápida:
 
 ```bash
 docker run --name inmovision-db \
-  -e MARIADB_ROOT_PASSWORD= \
+  -e MARIADB_ALLOW_EMPTY_ROOT_PASSWORD=1 \
   -e MARIADB_DATABASE=inmovision3d \
-  -p 3306:3306 -d mariadb:10.6
+  -p 3306:3306 -d mariadb:10.11
 ```
 
 ### 2. Configurar credenciales (si aplica)
@@ -115,12 +115,12 @@ Por defecto, `src/main/resources/application.yaml` apunta a:
 ```yaml
 spring:
   datasource:
-    url: jdbc:mariadb://localhost:3306/inmovision3d
-    username: root
-    password: ""
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:inmovision3d}
+    username: ${DB_USER:root}
+    password: ${DB_PASSWORD:}
 ```
 
-Si tu instalación de MariaDB usa otro usuario o contraseña, actualiza esos valores.
+Si tu instalación de MariaDB usa otro puerto, usuario o contraseña no hace falta editar el archivo: define las variables de entorno `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` (son las mismas que usa el módulo Django en su `.env`).
 
 ### 3. Ejecutar la aplicación
 
@@ -352,40 +352,145 @@ Navegador ──► Spring Boot (http://localhost:8080) ──┐
          └──► Django      (http://localhost:8000) ──┴──► MariaDB (inmovision3d)
 ```
 
-- Los modelos de Django se generan con `inspectdb` y usan `managed = False`: **el esquema lo gestiona Hibernate**, no Django.
-- Los usuarios inician sesión en Django con las mismas credenciales de InmoVision 3D.
-- Servicios externos: OpenStreetMap (mapa) y Nominatim (geocodificación de direcciones).
+- Los modelos de las tablas de Java usan `managed = False`: **el esquema lo gestiona Hibernate**, no Django.
+- **Inicio de sesión único:** en Django se entra con el correo y la contraseña de Spring Boot (BCrypt). El rol de Java se convierte en el grupo de Django: `ADMIN` → Administrador, `PUBLICADOR` → Publicador, `CLIENTE` → Cliente. El registro de cuentas se hace en Spring (`/auth/registro`).
+- **Aprobación conectada:** lo que se publica en Spring queda `PENDIENTE`, aparece en la cola de revisión de Django y, al aprobarlo, Django escribe `estado_publicacion` y `observacion_revision` en la tabla real `inmuebles`; Spring solo muestra lo `APROBADA`.
+- **Mapa:** `/mapa/` (también incrustado en el inicio de Spring) muestra los inmuebles disponibles, aprobados y con ubicación.
+- Servicios externos: la API de geocodificación **Nominatim** (OpenStreetMap), consumida desde el servidor para ubicar
+  los inmuebles, y las teselas del mapa de CARTO con la librería Leaflet, que carga el navegador.
+
+La guía paso a paso para activar todo está en **[GUIA_ACTIVACION.md](GUIA_ACTIVACION.md)**.
 
 ### Puesta en marcha del módulo Django
 
-Requisitos: Python 3.11 o superior y la base de datos `inmovision3d` ya creada por la aplicación Spring Boot.
+Requisitos: Python 3.12 o superior, MariaDB 10.11 o superior y la base de datos `inmovision3d` ya creada por la aplicación Spring Boot.
+
+Forma rápida (hace todos los pasos): ejecutar `iniciar_django.bat` (Windows) o `./iniciar_django.sh` (Mac/Linux).
+
+Forma manual:
 
 ```bash
-cd inmovision_django
+cd InmoVision
 python -m venv venv
 source venv/bin/activate        # En Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # Completar usuario y contraseña de la base de datos
+cp .env.example .env            # Completar DB_USER y DB_PASSWORD
+python manage.py migrate
+python manage.py crear_roles
+python manage.py sincronizar_java
 python manage.py runserver 8000
 ```
 
 El módulo queda disponible en **http://localhost:8000**.
 
-Comando para cargar los datos de demostración (usuarios de cada rol e inmuebles de ejemplo):
-
-```bash
-python manage.py cargar_demo
-```
+`sincronizar_java` trae a Django los inmuebles publicados en Spring (el panel de revisión también lo hace solo). Los datos de demostración que solo viven en Django (`crear_usuarios_demo`, `cargar_datos_demo`) son opcionales y **no aparecen en Spring ni en el mapa**.
 
 ### Carga masiva de propiedades
 
 Plantilla CSV con estas columnas:
 
 ```
-titulo,descripcion,tipo,operacion,ciudad,direccion,precio,area,habitaciones,banos
+titulo,descripcion,precio,direccion,ciudad,tipo,operacion,area,habitaciones,banos
 ```
 
-Las propiedades cargadas entran con estado de publicación `PENDIENTE` y pasan por la revisión de un administrador antes de mostrarse.
+Columnas opcionales: `estado_comercial` (por defecto `DISPONIBLE`) y `java_id`. Sin `java_id`, cada inmueble se crea también en la base de Spring Boot a nombre del publicador (que debe tener cuenta en Spring). Las propiedades cargadas entran con estado de publicación `PENDIENTE` y pasan por la revisión de un administrador antes de mostrarse.
+
+### Ubicar inmuebles en el mapa con una API externa (Nominatim)
+
+Para que un inmueble aparezca en el mapa necesita coordenadas. En lugar de escribirlas a mano, el módulo
+las obtiene consultando la API de geocodificación **Nominatim** de OpenStreetMap con la dirección y la
+ciudad del inmueble (`InmoVision/mapa/geocodificacion.py`).
+
+**Cómo usarlo**
+
+| Opción | Cómo |
+|---|---|
+| Desde el panel de revisión | En `/admin/`, abre *Inmuebles*, selecciona hasta 25 y elige la acción **Ubicar en el mapa (OpenStreetMap)**. |
+| Para muchos inmuebles | `python manage.py geocodificar_inmuebles` desde la carpeta `InmoVision` |
+
+El comando acepta: `--simular` (consulta pero no guarda; úsalo para la primera prueba), `--limite N`,
+`--todos` (incluye los no aprobados) y `--forzar` (vuelve a consultar los que ya tienen ubicación).
+Por defecto solo procesa los aprobados que aún no tienen coordenadas. Lo que no se encuentre queda listado
+para ponerlo a mano en la sección *Ubicación en el mapa* de cada inmueble.
+
+**Configuración (en `.env`)**
+
+| Variable | Qué es |
+|---|---|
+| `NOMINATIM_USER_AGENT` | Identifica la aplicación. Nominatim lo exige: pon tu correo, por ejemplo `InmoVision3D/1.0 (tucorreo@ejemplo.com)`. |
+| `NOMINATIM_PAIS` | Código del país para acotar la búsqueda (`co`). |
+| `NOMINATIM_TIMEOUT` | Segundos máximos de espera por consulta (`8`). |
+| `NOMINATIM_PAUSA` | Segundos entre consultas (`1.1`; la política de Nominatim permite una por segundo). |
+
+**Cómo se comporta con el servicio externo**
+
+- Identifica la aplicación con `User-Agent` y no espera indefinidamente (`timeout`).
+- Hace una consulta por segundo como máximo y consulta una sola vez las direcciones repetidas del mismo lote.
+- Nunca vuelve a consultar un inmueble que ya tiene ubicación (salvo con `--forzar`).
+- Si el servicio falla (sin conexión, tiempo agotado, respuesta inválida), muestra un mensaje claro y sigue con
+  los demás inmuebles; si responde que se superó el límite de uso (HTTP 429), detiene el proceso.
+- Las pruebas simulan las respuestas del servicio: no usan internet.
+- Ver el mapa **nunca** consulta Nominatim: las coordenadas ya están guardadas. Si el mapa de fondo (CARTO) o la
+  librería Leaflet no cargan, la página muestra un aviso claro en lugar de quedar gris o en blanco, y los
+  marcadores siguen funcionando cuando solo falla el fondo.
+
+Datos de mapa © colaboradores de OpenStreetMap. Nominatim es un servicio público y gratuito para uso ligero:
+no está pensado para cargas masivas continuas.
+
+### Reportes y estadísticas
+
+| Reporte | Dirección | Quién lo ve |
+|---|---|---|
+| Publicaciones por estado | `/publicaciones/reportes/publicaciones/` | Administrador |
+| Inmuebles (filtros combinables, gráficas y CSV) | `/publicaciones/reportes/inmuebles/` | Administrador |
+| Mis estadísticas | `/publicaciones/mis-estadisticas/` | Publicador |
+
+Un publicador o un cliente que intente abrir un reporte del administrador recibe «Acceso denegado» (403).
+Al iniciar sesión, el administrador llega directamente a *Publicaciones por estado*, con un botón para
+revisar las pendientes. Antes de calcular, cada reporte trae de Spring lo que haya de nuevo, así que las
+cifras están al día.
+
+- **Reporte de inmuebles.** Filtros: tipo, modalidad, ubicación, rango de precio y estado de publicación;
+  se aplican todos a la vez. Muestra total, precio promedio, mínimo y máximo, la cantidad (y precio
+  promedio) por tipo, modalidad y ubicación, una tabla paginada y el botón *Exportar a CSV*. Por defecto
+  cuenta solo las publicaciones **aprobadas** (lo que realmente se ofrece); elige «Todos» en *Estado de
+  publicación* para incluir las demás.
+- **Publicaciones por estado.** Cantidad y porcentaje de pendientes, aprobadas, rechazadas y devueltas, con
+  filtro por fechas de recepción y por publicador, gráfica de torta y de barras, y el ranking de
+  publicadores con más rechazos.
+- **Mis estadísticas.** Totales por estado y por tipo, precio promedio y gráficas, solo de las propiedades
+  del publicador con la sesión abierta, más los **favoritos y solicitudes** que recibió cada propiedad
+  (leídos de las tablas de Spring, relacionados por `java_id`). Si esas tablas no están disponibles, esas
+  columnas se omiten y el reporte sigue funcionando.
+- **Archivo CSV.** Usa `;` como separador y UTF-8 con BOM, para que Excel (configuración regional de
+  Colombia) respete las tildes. Las celdas que empiezan con `=`, `+`, `-` o `@` se neutralizan para evitar
+  «inyección de fórmulas». No hay exportación a PDF en este módulo (la aplicación Spring genera sus
+  propios reportes en PDF, Excel y Word).
+- Las cifras se calculan en la base de datos con el ORM de Django (`Count`, `Avg`, `Min`, `Max`).
+
+### Control de errores
+
+Los formularios validan en el servidor y muestran mensajes claros junto a cada campo. Si algo falla, el
+usuario ve páginas propias con el diseño de la aplicación (`403`, `404` y `500`), nunca la traza técnica;
+la del `500` es independiente de la plantilla base para poder mostrarse aunque falle algo interno.
+
+### Diseño igual al de la aplicación Java
+
+Las pantallas de Django reutilizan `styles.css`, `theme.js` y el logo de Spring (copias en
+`InmoVision/publications/static/publications/`), por eso se ven igual y comparten el modo oscuro/claro.
+Si se cambia `styles.css` en Java hay que volver a copiarlo; la prueba
+`test_el_css_es_copia_exacta_del_de_java` avisa cuando dejan de coincidir.
+
+### Pruebas automáticas
+
+```bash
+cd InmoVision
+python manage.py test
+```
+
+Crean una base temporal `test_inmovision3d` y la borran al terminar: **nunca usan la base real**.
+Necesitan un usuario con permiso para crear bases (como `root`). Sin MariaDB a mano, pueden ejecutarse con
+`DB_ENGINE=sqlite` en el `.env`.
 
 ## Documentación técnica
 

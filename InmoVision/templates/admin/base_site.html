@@ -1,0 +1,18 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{# El sitio /admin/ usa el mismo encabezado que la aplicación Java y el resto de Django #}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | InmoVision 3D{% endblock %}
+
+{% block extrahead %}{{ block.super }}
+<link rel="icon" type="image/png" href="{% static 'publications/img/logo.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="{% static 'publications/js/theme.js' %}"></script>
+<script src="{% static 'publications/js/perfil.js' %}" defer></script>
+{% endblock %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'publications/css/admin_encabezado.css' %}">
+{% endblock %}
+
+{% block header %}{% include "publications/_encabezado.html" %}{% endblock %}

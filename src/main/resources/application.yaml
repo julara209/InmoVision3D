@@ -2,9 +2,19 @@ spring:
   application:
     name: InmoVision3D
 
+  # Archivo local con tus datos privados (contraseña de MariaDB). No se sube a git.
+  # Si no existe no pasa nada. Copia application-local.yaml.example para crearlo.
+  config:
+    import: optional:file:./application-local.yaml
+
   datasource:
-    url: jdbc:mariadb://localhost:3306/inmovision3d
-    username: root
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:inmovision3d}
+    # Mismas variables que el módulo Django (InmoVision/.env.example): los dos
+    # sistemas usan la MISMA base de datos. Sin variables definidas se conecta
+    # a MariaDB local: localhost:3306, base inmovision3d, usuario root, sin clave.
+    # Tu contraseña NO va aquí (este archivo se sube a git): ponla en
+    # application-local.yaml (ver application-local.yaml.example) o en DB_PASSWORD.
+    username: ${DB_USER:root}
     password: ${DB_PASSWORD:}
 
   jpa:
@@ -24,6 +34,8 @@ spring:
 
 app:
   upload-dir: src/main/resources/static/uploads
+  django-url: ${DJANGO_URL:http://localhost:8000}
+  mapa-url: ${app.django-url}/mapa/
 
 server:
   port: 8080

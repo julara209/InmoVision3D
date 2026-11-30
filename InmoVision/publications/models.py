@@ -153,6 +153,13 @@ class Inmueble(models.Model):
                 "precio": "El precio debe ser mayor que cero."
             })
 
+        if len(self.observacion_revision or "") > 500:
+            # Es el largo de la columna `observacion_revision` en la tabla de Java.
+            raise ValidationError({
+                "observacion_revision":
+                "La observación no puede superar los 500 caracteres."
+            })
+
         if self.estado_revision in [
             self.EstadoRevision.RECHAZADA,
             self.EstadoRevision.DEVUELTA
@@ -164,6 +171,13 @@ class Inmueble(models.Model):
 
     def __str__(self):
         return self.titulo
+
+    @property
+    def imagen_principal_url(self):
+        """URL de la foto principal (o la primera); "" si no tiene fotos. Misma regla que Java."""
+        imagenes = list(self.imagenes.all())  # usa prefetch_related("imagenes") si existe
+        elegida = next((i for i in imagenes if i.principal), imagenes[0] if imagenes else None)
+        return elegida.url if elegida else ""
 
 
 def obtener_inmuebles_publicados():
