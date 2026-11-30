@@ -1,40 +1,18 @@
-"""
-Modelos de SOLO LECTURA de las tablas que crea y mantiene la aplicación Java
-(Spring Boot + Hibernate).
-
-Se generaron con `python manage.py inspectdb` y se revisaron a mano:
-
-* managed = False  -> Django NUNCA crea, altera ni borra estas tablas.
-* Nombres de clase en singular y con sufijo "Java" para no confundirlos con
-  los modelos propios de Django (publications.Inmueble, etc.).
-* Los enums de Java (columnas enum/varchar) tienen `choices` legibles.
-* Las columnas `bit(1)` de MariaDB (activo, principal) usan CampoBit: el
-  driver las entrega como bytes (b'\\x00' / b'\\x01') y ambos serían
-  "verdaderos" en Python si se usara un BooleanField normal.
-
-Si Java cambia una entidad (nueva columna, otro nombre), se actualiza aquí a
-mano; revisa el resultado con `python manage.py inspectdb <tabla>`.
-"""
-
 from django.db import models
 
 
 class CampoBit(models.BooleanField):
-    """Boolean guardado como bit(1) por Hibernate en MariaDB."""
-
     def from_db_value(self, value, expression, connection):
         if value is None:
             return None
 
         if isinstance(value, (bytes, bytearray)):
-            return any(value)  # b'\x01' -> True, b'\x00' -> False
+            return any(value)  
 
         return bool(value)
 
 
 class ModeloJava(models.Model):
-    """Base de todos los modelos de tablas gestionadas por Java."""
-
     class Meta:
         abstract = True
         managed = False

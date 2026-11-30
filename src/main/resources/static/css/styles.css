@@ -3,6 +3,16 @@
    Sistema Inmobiliario con Visualización 3D
    ============================================= */
 
+/* =============================================
+   TEMA: variables de color
+   ---------------------------------------------
+   El sitio soporta dos temas. El tema se aplica con el atributo
+   data-theme en <html> (lo pone js/theme.js antes de pintar):
+       <html data-theme="dark">   -> tema oscuro (por defecto)
+       <html data-theme="light">  -> tema claro
+   Todos los colores del sitio salen de estas variables, así que
+   para ajustar un tema basta con tocar este bloque.
+   ============================================= */
 :root,
 :root[data-theme="dark"] {
     /* Acentos (iguales en ambos temas) */

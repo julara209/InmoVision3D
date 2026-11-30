@@ -1,3 +1,10 @@
+"""
+Consultas de los reportes (HU-012, HU-013 y HU-014).
+
+Todo se calcula con el ORM de Django directamente en la base de datos
+(Count, Avg, Min, Max): no se cargan los inmuebles en memoria para sumarlos.
+"""
+
 from datetime import datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 

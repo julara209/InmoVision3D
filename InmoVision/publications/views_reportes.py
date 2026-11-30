@@ -1,5 +1,3 @@
-"""Vistas de los reportes."""
-
 import csv
 from decimal import Decimal
 

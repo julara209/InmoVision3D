@@ -24,8 +24,7 @@ Este proyecto reúne la aplicación Java (Spring Boot, puerto **8080**) y el mó
 | **Carga masiva CSV** | Los inmuebles cargados en Django se crean también en la base de Spring (`PENDIENTE`, a nombre del publicador). |
 | **Mapa** | `/mapa/` muestra los inmuebles disponibles + aprobados + con ubicación. Está incrustado en el inicio de Spring y sus fichas enlazan al detalle, plano y visor 3D de Spring. |
 | **Reportes** | El administrador ve **Publicaciones por estado** (al iniciar sesión) e **Inmuebles** (filtros, gráficas y CSV) en `/publicaciones/reportes/...`; el publicador ve **Mis estadísticas** (con favoritos y solicitudes de Spring). Se calculan sobre los inmuebles ya sincronizados con Spring. |
-| **Ubicar con API externa** | La acción **Ubicar en el mapa (OpenStreetMap)** del panel de revisión y el comando `python manage.py geocodificar_inmuebles` consultan la API Nominatim con la dirección del inmueble y guardan sus coordenadas. Antes de usarlo pon tu correo en `NOMINATIM_USER_AGENT` del `.env`. Pruébalo primero con `--simular --limite 1`. |
-| **Mismo menú en los dos** | La barra superior es igual en Spring y en Django (incluido el sitio `/admin/`): **Inicio · Inmuebles · Mapa · Publicar**, con el mismo menú de perfil. Para el administrador: **Panel Admin** (lleva al panel de Java), **Revisar publicaciones**, **Reportes de publicaciones** y **Reporte de inmuebles** (estos tres llevan a Django). El catálogo de Django (*Catálogo aprobado*, en el menú de perfil) muestra las fotos de cada inmueble. |
+| **Menús cruzados** | Spring enlaza a Mapa, Revisar publicaciones (admin) y Carga masiva (publicador). Django enlaza a Inicio, Publicar y Mapa. |
 | **Configuración común** | Spring y Django leen las mismas variables `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`. |
 
 ## Requisitos
@@ -48,7 +47,7 @@ CREATE DATABASE inmovision3d;
 mvnw.cmd spring-boot:run
 ```
 
-Espera a ver *Started ...* y abre http://localhost:8080. Si tu MariaDB tiene contraseña, crea **antes** el archivo `application-local.yaml` en la carpeta del proyecto (copia `application-local.yaml.example` y escribe tu clave). Ese archivo está en `.gitignore`, así tu contraseña no se sube a git. (Alternativa: `set DB_PASSWORD=tu_clave` en esa terminal. Si usa otro puerto: `set DB_PORT=3307`.)
+Espera a ver *Started ...* y abre http://localhost:8080. Si tu MariaDB tiene contraseña, antes define `set DB_PASSWORD=tu_clave` en esa misma terminal (si usa otro puerto: `set DB_PORT=3307`).
 
 **3. Crear tu usuario administrador.** Regístrate en http://localhost:8080/auth/registro y conviértete en `ADMIN` (solo la primera vez):
 
@@ -79,14 +78,14 @@ El script instala dependencias, aplica migraciones, crea los roles, trae a Djang
 | `REGISTRO_EN_SPRING` | Django | `True` |
 | `MAPA_REQUIERE_LOGIN` | Django | `False` (el mapa es público porque Spring lo incrusta; con `True`, el iframe de Spring pedirá login) |
 
-Spring **no lee** archivos `.env`: usa `application-local.yaml` o variables del sistema (`set` en Windows, `export` en Mac/Linux). Django sí lee `InmoVision/.env`. **Nunca escribas la contraseña en `application.yaml` ni en `.env.example`**: son archivos que se suben a git (una prueba lo vigila).
+Spring **no lee** archivos `.env`: usa variables del sistema (`set` en Windows, `export` en Mac/Linux). Django sí lee `InmoVision/.env`.
 
 ## Límites que conviene conocer
 
 - **Sesiones separadas.** Mismo correo y contraseña, pero hay que iniciar sesión una vez en Spring y otra en Django.
 - **Si cambias el rol en Spring**, Django lo toma la próxima vez que esa persona inicie sesión en Django.
 - **Si borras un inmueble en Spring**, su copia queda en Django hasta que ejecutes `python manage.py sincronizar_java --limpiar` (el panel de revisión te avisa).
-- **Las coordenadas** se pueden escribir a mano en el panel de revisión o buscarse con la acción **Ubicar en el mapa (OpenStreetMap)**; revisa el resultado, la API a veces ubica mal una dirección.
+- **Las coordenadas se escriben a mano** en el panel de revisión (el mapa no geocodifica direcciones).
 - **Datos de demo de Django** (`crear_usuarios_demo`, `cargar_datos_demo`): sirven para probar Django solo; sus inmuebles no existen en Spring, así que no salen en el catálogo ni en el mapa.
 - **Si ya usabas el módulo de mapa anterior** (tabla `core_ubicacioninmueble`), rescata tus coordenadas con `python manage.py importar_ubicaciones_core`.
 - Los cambios a las columnas de revisión se hacen **solo desde Django**: Spring no tiene pantalla para aprobar.

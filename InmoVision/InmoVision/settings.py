@@ -213,7 +213,10 @@ MAILERS = {
 # Dónde corre Spring Boot: los enlaces del mapa y del menú apuntan allí.
 SPRING_BASE_URL = os.environ.get("SPRING_BASE_URL", "http://localhost:8080").rstrip("/")
 
-
+# Inicio de sesión ÚNICO: se entra con el correo y la contraseña de Spring Boot
+# (tabla `usuarios`, BCrypt). El rol de Java (ADMIN / PUBLICADOR / CLIENTE) se
+# convierte en el grupo de Django. Si el correo no existe en Java, se usa el
+# usuario propio de Django (p. ej. el que crea `createsuperuser`).
 AUTHENTICATION_BACKENDS = [
     "publications.auth_java.JavaUserBackend",
     "django.contrib.auth.backends.ModelBackend",

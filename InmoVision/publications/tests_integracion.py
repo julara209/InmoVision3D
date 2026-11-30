@@ -458,7 +458,13 @@ class FlujoDeAprobacionTests(TestCase):
         self.assertEqual(respuesta.status_code, 302)
         self.assertIn("/admin/login/", respuesta["Location"])
 
+    def test_el_menu_de_django_enlaza_con_spring_y_con_el_mapa(self):
+        entrar(self.client, "ana@inmo.com")
 
+        respuesta = self.client.get(reverse("panel_publicador"))
+
+        self.assertContains(respuesta, "http://localhost:8080/inmuebles/publicar")
+        self.assertContains(respuesta, reverse("mapa"))
 
 # ---------------------------------------------------------------------------
 # Carga masiva CSV: los inmuebles se crean también en la base de Spring Boot
@@ -543,3 +549,4 @@ class CargaCsvEnJavaTests(TestCase):
         accion(self.client, "aprobar_publicaciones", Inmueble.objects.get(titulo="Casa CSV").pk)
 
         self.assertEqual(InmuebleJava.objects.get(titulo="Casa CSV").estado_publicacion, "APROBADA")
+

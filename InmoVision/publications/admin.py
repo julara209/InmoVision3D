@@ -16,7 +16,6 @@ from .models import (
 )
 from mapa.geocodificacion import geocodificar_lote
 from mapa.models import UbicacionInmueble
-
 from .roles import es_administrador
 from .sincronizacion import (
     MAX_OBSERVACION_JAVA,

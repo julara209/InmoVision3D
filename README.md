@@ -356,8 +356,12 @@ Navegador ──► Spring Boot (http://localhost:8080) ──┐
 - **Inicio de sesión único:** en Django se entra con el correo y la contraseña de Spring Boot (BCrypt). El rol de Java se convierte en el grupo de Django: `ADMIN` → Administrador, `PUBLICADOR` → Publicador, `CLIENTE` → Cliente. El registro de cuentas se hace en Spring (`/auth/registro`).
 - **Aprobación conectada:** lo que se publica en Spring queda `PENDIENTE`, aparece en la cola de revisión de Django y, al aprobarlo, Django escribe `estado_publicacion` y `observacion_revision` en la tabla real `inmuebles`; Spring solo muestra lo `APROBADA`.
 - **Mapa:** `/mapa/` (también incrustado en el inicio de Spring) muestra los inmuebles disponibles, aprobados y con ubicación.
+<<<<<<< HEAD
 - Servicios externos: la API de geocodificación **Nominatim** (OpenStreetMap), consumida desde el servidor para ubicar
   los inmuebles, y las teselas del mapa de CARTO con la librería Leaflet, que carga el navegador.
+=======
+- Servicios externos: teselas del mapa de CARTO (datos de OpenStreetMap) y la librería Leaflet.
+>>>>>>> origin/main
 
 La guía paso a paso para activar todo está en **[GUIA_ACTIVACION.md](GUIA_ACTIVACION.md)**.
 
@@ -395,6 +399,7 @@ titulo,descripcion,precio,direccion,ciudad,tipo,operacion,area,habitaciones,bano
 
 Columnas opcionales: `estado_comercial` (por defecto `DISPONIBLE`) y `java_id`. Sin `java_id`, cada inmueble se crea también en la base de Spring Boot a nombre del publicador (que debe tener cuenta en Spring). Las propiedades cargadas entran con estado de publicación `PENDIENTE` y pasan por la revisión de un administrador antes de mostrarse.
 
+<<<<<<< HEAD
 ### Ubicar inmuebles en el mapa con una API externa (Nominatim)
 
 Para que un inmueble aparezca en el mapa necesita coordenadas. En lugar de escribirlas a mano, el módulo
@@ -437,6 +442,8 @@ para ponerlo a mano en la sección *Ubicación en el mapa* de cada inmueble.
 Datos de mapa © colaboradores de OpenStreetMap. Nominatim es un servicio público y gratuito para uso ligero:
 no está pensado para cargas masivas continuas.
 
+=======
+>>>>>>> origin/main
 ### Reportes y estadísticas
 
 | Reporte | Dirección | Quién lo ve |

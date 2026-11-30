@@ -23,8 +23,6 @@ GRUPO_POR_ROL_JAVA = {
     "CLIENTE": GRUPO_CLIENTE,
 }
 
-# Hash BCrypt de relleno: se compara cuando el correo no existe para que responder
-# "no existe" y "clave incorrecta" tarde lo mismo.
 _HASH_DE_RELLENO = bcrypt.hashpw(b"relleno", bcrypt.gensalt(rounds=10))
 
 
@@ -32,7 +30,6 @@ def _hash_coincide(clave, hash_java):
     try:
         return bcrypt.checkpw(clave.encode("utf-8"), hash_java.encode("utf-8"))
     except (ValueError, TypeError):
-        # Hash con formato desconocido o clave demasiado larga para BCrypt.
         return False
 
 
@@ -97,8 +94,6 @@ class JavaUserBackend(ModelBackend):
                 email__iexact=username.strip()
             ).first()
         except DatabaseError:
-            # Las tablas de Java no existen (p. ej. SQLite de pruebas): se
-            # prueba con los usuarios propios de Django.
             return None
 
         if usuario_java is None or not usuario_java.activo:

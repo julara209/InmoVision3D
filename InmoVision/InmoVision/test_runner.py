@@ -3,14 +3,6 @@ from django.test.runner import DiscoverRunner
 
 
 class EjecutorConTablasJava(DiscoverRunner):
-    """
-    Las tablas de la app `inmovision_java` son managed = False porque las crea
-    Hibernate (Java). Al ejecutar las pruebas no existe esa base real, así que
-    aquí se marcan como gestionadas SOLO durante la prueba para que Django cree
-    unas tablas temporales de ejemplo en la base de pruebas (test_...).
-    Nunca toca la base de datos real.
-    """
-
     def setup_test_environment(self, **kwargs):
         super().setup_test_environment(**kwargs)
 

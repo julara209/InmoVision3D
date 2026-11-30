@@ -68,7 +68,7 @@
       el.textContent = textoOk;
       el.classList.remove("deshabilitado");
       el.removeAttribute("aria-disabled");
-      el.removeAttribute("tabindex");
+      el.tabIndex = -1;
     } else {
       el.removeAttribute("href");
       el.textContent = textoNo;

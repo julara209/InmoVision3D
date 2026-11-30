@@ -1,5 +1,17 @@
 /**
  * InmoVision 3D - Tema claro / oscuro
+ *
+ * Este script se carga en el <head> de cada página, ANTES de que el navegador
+ * pinte el body, para que el tema guardado se aplique sin parpadeo.
+ *
+ * Cómo funciona:
+ *  - Guarda la preferencia en localStorage ("inmovision-theme").
+ *  - Si el usuario nunca eligió, usa la preferencia del sistema operativo
+ *    (prefers-color-scheme) y sigue sus cambios.
+ *  - Pone data-theme="light" | "dark" en <html>; el CSS hace el resto
+ *    (ver el bloque de variables al inicio de css/styles.css).
+ *  - Inyecta automáticamente el botón de cambio de tema en el header,
+ *    así no hay que tocar el HTML de cada plantilla.
  */
 (function () {
     'use strict';
