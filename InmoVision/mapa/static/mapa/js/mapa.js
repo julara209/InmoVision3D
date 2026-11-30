@@ -1,13 +1,23 @@
 (function () {
+  // Leaflet se descarga de un servicio externo (unpkg). Si no carga, se explica
+  // en vez de dejar la página en blanco.
+  if (typeof L === "undefined" || typeof L.markerClusterGroup === "undefined") {
+    const aviso = document.getElementById("aviso");
+    aviso.textContent = "No se pudo cargar el mapa: no hay conexión con el servicio de mapas. " +
+      "Revisa tu conexión a internet y recarga la página.";
+    aviso.style.display = "block";
+    return;
+  }
+
   const apiUrl = document.getElementById("mapa").dataset.api;
   const focoId = new URLSearchParams(location.search).get("id"); // llegada desde "Ver en el mapa"
 
   const mapa = L.map("mapa", { zoomControl: false }).setView([4.711, -74.0721], 12);
   L.control.zoom({ position: "bottomleft" }).addTo(mapa);
 
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
-    maxZoom: 20,
-    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+  const fondo = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors",
   }).addTo(mapa);
 
   const cluster = L.markerClusterGroup({ showCoverageOnHover: false });
@@ -23,10 +33,25 @@
   const cop = n => "$" + Number(n).toLocaleString("es-CO");
   const bonito = t => t.charAt(0) + t.slice(1).toLowerCase().replace("_", " ");
 
-  function mostrarAviso(texto) {
+  // Hay dos tipos de aviso: el de los datos (inmuebles) y el del mapa de fondo.
+  const AVISO_FONDO = "No se pudo cargar el mapa de fondo (sin conexión con el servicio de mapas). " +
+    "Los marcadores siguen funcionando; revisa tu conexión a internet.";
+  let avisoDatos = "";
+  let fondoFallido = false;
+
+  function pintarAviso() {
+    const texto = avisoDatos || (fondoFallido ? AVISO_FONDO : "");
     aviso.textContent = texto;
     aviso.style.display = texto ? "block" : "none";
   }
+
+  function mostrarAviso(texto) {
+    avisoDatos = texto;
+    pintarAviso();
+  }
+
+  fondo.on("tileerror", () => { if (!fondoFallido) { fondoFallido = true; pintarAviso(); } });
+  fondo.on("tileload", () => { if (fondoFallido) { fondoFallido = false; pintarAviso(); } });
 
   function cerrarPanel() {
     panel.classList.remove("abierto");
@@ -43,7 +68,7 @@
       el.textContent = textoOk;
       el.classList.remove("deshabilitado");
       el.removeAttribute("aria-disabled");
-      el.removeAttribute("tabindex");
+      el.tabIndex = -1;
     } else {
       el.removeAttribute("href");
       el.textContent = textoNo;

@@ -1,10 +1,5 @@
 """
 Pruebas de la conexión entre Django y Spring Boot:
-
-* Inicio de sesión único (correo y contraseña BCrypt de la tabla `usuarios` de Java).
-* Sincronización: lo publicado en Spring llega a Django y la decisión del
-  administrador vuelve a la tabla real de Java.
-* Flujo completo: publicar en Spring -> revisar en Django -> visible en Spring.
 """
 from decimal import Decimal
 from io import StringIO
@@ -471,7 +466,6 @@ class FlujoDeAprobacionTests(TestCase):
         self.assertContains(respuesta, "http://localhost:8080/inmuebles/publicar")
         self.assertContains(respuesta, reverse("mapa"))
 
-
 # ---------------------------------------------------------------------------
 # Carga masiva CSV: los inmuebles se crean también en la base de Spring Boot
 # ---------------------------------------------------------------------------
@@ -555,3 +549,4 @@ class CargaCsvEnJavaTests(TestCase):
         accion(self.client, "aprobar_publicaciones", Inmueble.objects.get(titulo="Casa CSV").pk)
 
         self.assertEqual(InmuebleJava.objects.get(titulo="Casa CSV").estado_publicacion, "APROBADA")
+

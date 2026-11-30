@@ -684,3 +684,11 @@ table.tabla {
         font-size: 1.3rem;
     }
 }
+<<<<<<< HEAD
+
+/* ---- Catálogo con tarjetas (mismo diseño que /inmuebles en Java) -------- */
+.catalogo-ancho .app-main { max-width: 1200px; }
+.catalogo-ancho .card-content h3 a { color: inherit; text-decoration: none; }
+.catalogo-ancho .card-content h3 a:hover { color: var(--color-primary); }
+=======
+>>>>>>> origin/main

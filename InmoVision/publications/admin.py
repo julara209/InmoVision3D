@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, transaction
 from django.utils import timezone
+from django.utils.html import format_html
 
 from .models import (
     Inmueble,
@@ -13,8 +14,8 @@ from .models import (
     Modalidad,
     Ubicacion,
 )
+from mapa.geocodificacion import geocodificar_lote
 from mapa.models import UbicacionInmueble
-
 from .roles import es_administrador
 from .sincronizacion import (
     MAX_OBSERVACION_JAVA,
@@ -155,6 +156,19 @@ class UbicacionInline(admin.StackedInline):
 class ImagenInmuebleInline(admin.TabularInline):
     model = ImagenInmueble
     extra = 0
+    fields = ("vista_previa", "url", "descripcion", "principal")
+    readonly_fields = ("vista_previa",)
+
+    @admin.display(description="Vista previa")
+    def vista_previa(self, obj):
+        if not obj or not obj.url:
+            return "—"
+        return format_html(
+            '<a href="{0}" target="_blank" rel="noopener">'
+            '<img src="{0}" alt="" '
+            'style="height:90px;border-radius:6px;object-fit:cover"></a>',
+            obj.url,
+        )
 
 
 class Plano2DInline(admin.TabularInline):
@@ -168,6 +182,7 @@ class InmuebleAdmin(admin.ModelAdmin):
 
     list_display = (
         "titulo",
+        "miniatura",
         "java_id",
         "tipo",
         "operacion",
@@ -209,6 +224,7 @@ class InmuebleAdmin(admin.ModelAdmin):
         "aprobar_publicaciones",
         "rechazar_publicaciones",
         "devolver_publicaciones",
+        "ubicar_en_el_mapa",
     ]
 
     # ------------------------------------------------------------------
@@ -216,6 +232,21 @@ class InmuebleAdmin(admin.ModelAdmin):
     # Un publicador (o un cliente) no ve ni modifica nada de este módulo,
     # aunque por error tuviera acceso al sitio de administración.
     # ------------------------------------------------------------------
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("imagenes")
+
+    @admin.display(description="Foto")
+    def miniatura(self, obj):
+        imagenes = list(obj.imagenes.all())
+        if not imagenes:
+            return "—"
+        foto = next((i for i in imagenes if i.principal), imagenes[0])
+        return format_html(
+            '<img src="{}" alt="" '
+            'style="height:48px;width:72px;object-fit:cover;border-radius:4px">',
+            foto.url,
+        )
+
     def has_module_permission(self, request):
         return es_administrador(request.user) and super().has_module_permission(request)
 
@@ -331,6 +362,55 @@ class InmuebleAdmin(admin.ModelAdmin):
             )
 
         return True
+
+    MAX_UBICAR_EN_PANEL = 25
+
+    @admin.action(description="Ubicar en el mapa (OpenStreetMap)")
+    def ubicar_en_el_mapa(self, request, queryset):
+        """Busca las coordenadas de la dirección con la API Nominatim."""
+        if not es_administrador(request.user):
+            raise PermissionDenied
+
+        if queryset.count() > self.MAX_UBICAR_EN_PANEL:
+            self.message_user(
+                request,
+                f"Selecciona máximo {self.MAX_UBICAR_EN_PANEL} inmuebles a la vez "
+                "(el servicio de mapas permite una consulta por segundo). Para "
+                "muchos usa: python manage.py geocodificar_inmuebles",
+                messages.ERROR,
+            )
+            return
+
+        resultado = geocodificar_lote(queryset)
+
+        if resultado.ubicados:
+            self.message_user(
+                request,
+                f"{len(resultado.ubicados)} inmueble(s) ubicado(s) en el mapa.",
+                messages.SUCCESS,
+            )
+
+        if resultado.omitidos:
+            self.message_user(
+                request,
+                f"{len(resultado.omitidos)} ya tenían ubicación y no se cambiaron.",
+                messages.INFO,
+            )
+
+        if resultado.sin_resultado:
+            nombres = ", ".join(i.titulo for i in resultado.sin_resultado)
+            self.message_user(
+                request,
+                f"No se encontró la dirección de: {nombres}. Escribe las "
+                "coordenadas a mano en la sección «Ubicación en el mapa».",
+                messages.WARNING,
+            )
+
+        for mensaje in sorted({mensaje for _, mensaje in resultado.errores}):
+            self.message_user(request, mensaje, messages.ERROR)
+
+        if resultado.interrumpido:
+            self.message_user(request, resultado.interrumpido, messages.ERROR)
 
     @admin.action(description="Aprobar publicaciones seleccionadas")
     def aprobar_publicaciones(self, request, queryset):

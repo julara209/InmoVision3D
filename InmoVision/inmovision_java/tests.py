@@ -11,7 +11,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import TestCase
 from django.utils import timezone
 
-from approval_system import settings as ajustes
+from InmoVision import settings as ajustes
 from publications.roles import GRUPO_ADMINISTRADOR, GRUPO_PUBLICADOR
 
 from .models import (
@@ -231,7 +231,7 @@ class ConfiguracionSinSecretosTests(TestCase):
         return Path(ruta).read_text(encoding="utf-8")
 
     def test_settings_no_contiene_claves_ni_contrasenas(self):
-        codigo = self.leer(RAIZ_DJANGO / "approval_system" / "settings.py")
+        codigo = self.leer(RAIZ_DJANGO / "InmoVision" / "settings.py")
 
         self.assertNotIn("django-insecure", codigo)
         self.assertIsNone(

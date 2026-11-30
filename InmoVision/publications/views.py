@@ -150,7 +150,7 @@ def catalogo(request):
     return render(
         request,
         "publications/catalogo.html",
-        {"inmuebles": obtener_inmuebles_publicados()}
+        {"inmuebles": obtener_inmuebles_publicados().prefetch_related("imagenes")}
     )
 
 

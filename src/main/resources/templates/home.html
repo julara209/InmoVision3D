@@ -39,6 +39,8 @@
                 <hr sec:authorize="hasRole('ADMIN')">
                 <a th:href="@{/admin/dashboard}" sec:authorize="hasRole('ADMIN')">Panel Admin</a>
                 <a th:href="|${djangoUrl}/admin/publications/inmueble/?estado_revision__exact=PENDIENTE|" sec:authorize="hasRole('ADMIN')">Revisar publicaciones</a>
+                <a th:href="|${djangoUrl}/publicaciones/reportes/publicaciones/|" sec:authorize="hasRole('ADMIN')">Reportes de publicaciones</a>
+                <a th:href="|${djangoUrl}/publicaciones/reportes/inmuebles/|" sec:authorize="hasRole('ADMIN')">Reporte de inmuebles</a>
                 <hr>
                 <a th:href="@{/auth/logout}">Cerrar sesión</a>
             </div>

@@ -1,16 +1,6 @@
 """
 Sincronización entre Django y la aplicación Java (Spring Boot).
 
-La tabla `inmuebles` de Java es la fuente de la verdad. Django guarda una copia
-de cada inmueble (publications.Inmueble, enlazada por `java_id`) para el flujo de
-revisión. Dos movimientos mantienen ambos lados de acuerdo:
-
-* Java -> Django: `importar_desde_java()` trae los inmuebles que se publicaron en
-  Spring y todavía no tienen copia en Django (quedan con el estado que tengan en Java,
-  normalmente PENDIENTE, y aparecen en la cola de revisión del administrador).
-* Django -> Java: `escribir_revision_en_java()` pasa la decisión del administrador
-  (aprobada, rechazada, devuelta y su observación) a la tabla real. Solo escribe
-  esas dos columnas; Spring muestra en su catálogo únicamente lo APROBADO.
 """
 
 import logging

@@ -20,13 +20,10 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Las credenciales y claves NO viven en el código: se leen del archivo .env
-# (junto a manage.py), que no se sube a Git. Plantilla: .env.example
 load_dotenv(BASE_DIR / ".env")
 
 
 def _requerida(nombre):
-    """Variable de entorno obligatoria: si falta, explica cómo arreglarlo."""
     valor = os.environ.get(nombre)
 
     if valor is None or valor.strip() == "":
@@ -47,6 +44,21 @@ def _booleana(nombre, defecto=False):
     return valor.strip().lower() in ("1", "true", "si", "sí", "yes", "on")
 
 
+def _flotante(nombre, defecto):
+    valor = os.environ.get(nombre)
+
+    if valor is None or valor.strip() == "":
+        return defecto
+
+    try:
+        return float(valor.strip())
+    except ValueError:
+        raise ImproperlyConfigured(
+            f"La variable de entorno {nombre} debe ser un número válido "
+            f"(valor recibido: '{valor}')."
+        )
+
+
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = _booleana("DJANGO_DEBUG", defecto=False)
 
@@ -55,8 +67,6 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "").strip()
 
 if not SECRET_KEY:
     if DEBUG:
-        # Clave temporal solo para desarrollo: cambia en cada arranque y
-        # cierra las sesiones abiertas. Define DJANGO_SECRET_KEY para fijarla.
         SECRET_KEY = get_random_secret_key()
     else:
         raise ImproperlyConfigured(
@@ -102,7 +112,7 @@ ROOT_URLCONF = 'InmoVision.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -121,12 +131,6 @@ WSGI_APPLICATION = 'InmoVision.wsgi.application'
 
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
-#
-# Django usa la MISMA base de datos MariaDB/MySQL que la aplicación Java
-# (Spring Boot). Las tablas de Java las gestiona Hibernate: los modelos de la
-# app `inmovision_java` son managed = False y Django nunca las modifica.
-# Las tablas propias de Django (usuarios, sesiones, revisión de publicaciones)
-# sí las crea `python manage.py migrate`.
 
 DB_ENGINE = os.environ.get("DB_ENGINE", "mysql").strip().lower()
 
@@ -139,9 +143,6 @@ if DB_ENGINE == "mysql":
             'PASSWORD': os.environ.get("DB_PASSWORD", ""),
             'HOST': os.environ.get("DB_HOST", "127.0.0.1"),
             'PORT': os.environ.get("DB_PORT", "3306"),
-            # Java guarda las fechas (LocalDateTime) en hora local de Bogotá,
-            # sin zona horaria. Así Django las lee y las muestra bien.
-            'TIME_ZONE': 'America/Bogota',
             'OPTIONS': {
                 'charset': 'utf8mb4',
                 'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
@@ -229,6 +230,17 @@ REGISTRO_EN_SPRING = _booleana("REGISTRO_EN_SPRING", defecto=True)
 # Con True exige iniciar sesión (y dentro del iframe de Spring pedirá el login).
 MAPA_REQUIERE_LOGIN = _booleana("MAPA_REQUIERE_LOGIN", defecto=False)
 
+# Geocodificación / Nominatim
+NOMINATIM_PAUSA = _flotante("NOMINATIM_PAUSA", 1.0)
+NOMINATIM_URL = os.environ.get(
+    "NOMINATIM_URL", "https://nominatim.openstreetmap.org/search"
+).strip()
+NOMINATIM_PAIS = os.environ.get("NOMINATIM_PAIS", "co").strip()
+NOMINATIM_USER_AGENT = os.environ.get(
+    "NOMINATIM_USER_AGENT", "InmoVision3D/1.0 (contacto@inmovision.local)"
+).strip()
+NOMINATIM_TIMEOUT = _flotante("NOMINATIM_TIMEOUT", 10.0)
+
 
 # Autenticación (HU-001, HU-002, HU-003)
 # Después de ingresar, la vista "inicio" envía a cada rol a su panel.
@@ -243,3 +255,6 @@ SESSION_COOKIE_HTTPONLY = True
 
 # Al probar, crea también las tablas de Java (que en producción son managed=False).
 TEST_RUNNER = "InmoVision.test_runner.EjecutorConTablasJava"
+
+# OpenStreetMap exige el Referer para servir las teselas del mapa.
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"

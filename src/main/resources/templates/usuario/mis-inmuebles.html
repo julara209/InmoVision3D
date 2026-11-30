@@ -480,8 +480,10 @@
             <a href="/usuario/favoritos">Favoritos</a>
             <a href="/usuario/solicitudes">Solicitudes</a>
             <hr th:if="${esAdmin}">
-            <a href="/admin/dashboard" th:if="${esAdmin}">Panel Admin</a>
+            <a th:href="@{/admin/dashboard}" th:if="${esAdmin}">Panel Admin</a>
             <a th:href="|${djangoUrl}/admin/publications/inmueble/?estado_revision__exact=PENDIENTE|" th:if="${esAdmin}">Revisar publicaciones</a>
+            <a th:href="|${djangoUrl}/publicaciones/reportes/publicaciones/|" th:if="${esAdmin}">Reportes de publicaciones</a>
+            <a th:href="|${djangoUrl}/publicaciones/reportes/inmuebles/|" sec:authorize="hasRole('ADMIN')">Reporte de inmuebles</a>
             <hr>
             <a href="/auth/logout">Cerrar sesión</a>
         </div>

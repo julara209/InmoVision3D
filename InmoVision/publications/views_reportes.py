@@ -1,5 +1,3 @@
-"""Vistas de los reportes (HU-012, HU-013 y HU-014)."""
-
 import csv
 from decimal import Decimal
 

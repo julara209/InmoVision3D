@@ -8,14 +8,6 @@ from .roles import rol_de
 
 
 def rol_requerido(*roles):
-    """
-    Protege una vista:
-
-    * Sin sesión -> redirige al login.
-    * Con sesión pero sin el rol adecuado -> página de acceso denegado (403).
-    * Siempre añade cabeceras para que el navegador no guarde la página,
-      así al cerrar sesión el botón "atrás" no muestra contenido privado.
-    """
 
     def decorador(vista):
         @wraps(vista)

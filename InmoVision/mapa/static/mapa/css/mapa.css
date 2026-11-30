@@ -1,5 +1,5 @@
 :root { --barra: 64px; --azul: #0ea5e9; --oscuro: #0f172a; }
-html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+html, body { overflow: hidden; height: 100%; margin: 0; font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 
 /* Barra superior (misma identidad que el sitio Java) */
 .barra {
@@ -13,7 +13,7 @@ html, body { height: 100%; margin: 0; font-family: 'Poppins', system-ui, -apple-
 .barra nav a:hover { color: #fff; }
 .barra nav a.activo { color: #fff; border-bottom-color: var(--azul); }
 
-.mapa-wrap { position: relative; height: calc(100vh - var(--barra)); }
+.mapa-wrap { position: relative; overflow: hidden; height: calc(100vh - var(--barra)); }
 body.embed .mapa-wrap { height: 100vh; }
 #mapa { position: absolute; inset: 0; background: #e5e3df; }
 

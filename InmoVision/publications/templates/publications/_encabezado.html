@@ -1,0 +1,66 @@
+{% load static %}{% with vista=request.resolver_match.url_name %}
+<header class="adm-header">
+    <a href="{{ spring_url }}/" class="adm-logo">
+        <img src="{% static 'publications/img/logo.png' %}" alt="InmoVision 3D logo">
+        <span class="logo-text">InmoVision <span class="highlight">3D</span></span>
+    </a>
+
+    {# Mismo menú que la aplicación Java: Inicio · Inmuebles · Mapa · Publicar #}
+    <nav class="adm-header-nav">
+        <a href="{{ spring_url }}/">Inicio</a>
+        <a href="{{ spring_url }}/inmuebles">Inmuebles</a>
+        <a href="{{ spring_url }}/#mapa-inmuebles">Mapa</a>
+        {% if user.is_authenticated %}
+            {% if rol == "publicador" or rol == "administrador" %}
+                <a href="{{ spring_url }}/inmuebles/publicar">Publicar</a>
+            {% endif %}
+        {% else %}
+            <a href="{% url 'login' %}" class="{% if vista == 'login' %}active{% endif %}">Iniciar sesión</a>
+            <a href="{% url 'registro' %}" class="{% if vista == 'registro' %}active{% endif %}">Crear cuenta</a>
+        {% endif %}
+    </nav>
+
+    {% if user.is_authenticated %}
+        <div class="adm-profile" id="profileBtn">
+            <div class="avatar">{{ user.first_name|default:user.username|slice:":2"|upper }}</div>
+            <span class="pname">{{ user.first_name|default:user.username }}</span>
+            {% if rol and rol != "administrador" %}<span class="rol-badge">{{ rol }}</span>{% endif %}
+
+            {# Mismos ítems, en el mismo orden, que el menú de perfil de la aplicación Java #}
+            <div class="adm-dropdown" id="profileDropdown">
+                <a href="{{ spring_url }}/usuario/perfil">Mi perfil</a>
+                {% if rol == "publicador" or rol == "administrador" %}
+                    <a href="{{ spring_url }}/usuario/mis-inmuebles">Mis Inmuebles</a>
+                {% endif %}
+                {% if rol == "publicador" %}
+                    <a href="{% url 'cargar_inmuebles_csv' %}" class="{% if vista == 'cargar_inmuebles_csv' %}active{% endif %}">Carga masiva (CSV)</a>
+                {% endif %}
+                <a href="{{ spring_url }}/usuario/favoritos">Favoritos</a>
+                <a href="{{ spring_url }}/usuario/solicitudes">Solicitudes</a>
+
+                {% if rol == "publicador" %}
+                    <hr>
+                    <a href="{% url 'panel_publicador' %}" class="{% if vista == 'panel_publicador' or vista == 'detalle_inmueble_propio' %}active{% endif %}">Estado de mis publicaciones</a>
+                    <a href="{% url 'mis_observaciones' %}" class="{% if vista == 'mis_observaciones' %}active{% endif %}">Mis observaciones</a>
+                    <a href="{% url 'mis_estadisticas' %}" class="{% if vista == 'mis_estadisticas' %}active{% endif %}">Mis estadísticas</a>
+                {% endif %}
+
+                {% if rol == "administrador" %}
+                    <hr>
+                    <a href="{{ spring_url }}/admin/dashboard">Panel Admin</a>
+                    <a href="{% url 'admin:publications_inmueble_changelist' %}?estado_revision__exact=PENDIENTE" class="{% if vista == 'publications_inmueble_changelist' %}active{% endif %}">Revisar publicaciones</a>
+                    <a href="{% url 'reporte_publicaciones' %}" class="{% if vista == 'reporte_publicaciones' %}active{% endif %}">Reportes de publicaciones</a>
+                    <a href="{% url 'reporte_inmuebles' %}" class="{% if vista == 'reporte_inmuebles' %}active{% endif %}">Reporte de inmuebles</a>
+                {% endif %}
+
+                <hr>
+                <a href="{% url 'catalogo' %}" class="{% if vista == 'catalogo' or vista == 'detalle_inmueble_publico' %}active{% endif %}">Catálogo aprobado</a>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="dd-item">Cerrar sesión</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+</header>
+{% endwith %}

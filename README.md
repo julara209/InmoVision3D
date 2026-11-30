@@ -356,7 +356,12 @@ Navegador ──► Spring Boot (http://localhost:8080) ──┐
 - **Inicio de sesión único:** en Django se entra con el correo y la contraseña de Spring Boot (BCrypt). El rol de Java se convierte en el grupo de Django: `ADMIN` → Administrador, `PUBLICADOR` → Publicador, `CLIENTE` → Cliente. El registro de cuentas se hace en Spring (`/auth/registro`).
 - **Aprobación conectada:** lo que se publica en Spring queda `PENDIENTE`, aparece en la cola de revisión de Django y, al aprobarlo, Django escribe `estado_publicacion` y `observacion_revision` en la tabla real `inmuebles`; Spring solo muestra lo `APROBADA`.
 - **Mapa:** `/mapa/` (también incrustado en el inicio de Spring) muestra los inmuebles disponibles, aprobados y con ubicación.
+<<<<<<< HEAD
+- Servicios externos: la API de geocodificación **Nominatim** (OpenStreetMap), consumida desde el servidor para ubicar
+  los inmuebles, y las teselas del mapa de CARTO con la librería Leaflet, que carga el navegador.
+=======
 - Servicios externos: teselas del mapa de CARTO (datos de OpenStreetMap) y la librería Leaflet.
+>>>>>>> origin/main
 
 La guía paso a paso para activar todo está en **[GUIA_ACTIVACION.md](GUIA_ACTIVACION.md)**.
 
@@ -394,6 +399,51 @@ titulo,descripcion,precio,direccion,ciudad,tipo,operacion,area,habitaciones,bano
 
 Columnas opcionales: `estado_comercial` (por defecto `DISPONIBLE`) y `java_id`. Sin `java_id`, cada inmueble se crea también en la base de Spring Boot a nombre del publicador (que debe tener cuenta en Spring). Las propiedades cargadas entran con estado de publicación `PENDIENTE` y pasan por la revisión de un administrador antes de mostrarse.
 
+<<<<<<< HEAD
+### Ubicar inmuebles en el mapa con una API externa (Nominatim)
+
+Para que un inmueble aparezca en el mapa necesita coordenadas. En lugar de escribirlas a mano, el módulo
+las obtiene consultando la API de geocodificación **Nominatim** de OpenStreetMap con la dirección y la
+ciudad del inmueble (`InmoVision/mapa/geocodificacion.py`).
+
+**Cómo usarlo**
+
+| Opción | Cómo |
+|---|---|
+| Desde el panel de revisión | En `/admin/`, abre *Inmuebles*, selecciona hasta 25 y elige la acción **Ubicar en el mapa (OpenStreetMap)**. |
+| Para muchos inmuebles | `python manage.py geocodificar_inmuebles` desde la carpeta `InmoVision` |
+
+El comando acepta: `--simular` (consulta pero no guarda; úsalo para la primera prueba), `--limite N`,
+`--todos` (incluye los no aprobados) y `--forzar` (vuelve a consultar los que ya tienen ubicación).
+Por defecto solo procesa los aprobados que aún no tienen coordenadas. Lo que no se encuentre queda listado
+para ponerlo a mano en la sección *Ubicación en el mapa* de cada inmueble.
+
+**Configuración (en `.env`)**
+
+| Variable | Qué es |
+|---|---|
+| `NOMINATIM_USER_AGENT` | Identifica la aplicación. Nominatim lo exige: pon tu correo, por ejemplo `InmoVision3D/1.0 (tucorreo@ejemplo.com)`. |
+| `NOMINATIM_PAIS` | Código del país para acotar la búsqueda (`co`). |
+| `NOMINATIM_TIMEOUT` | Segundos máximos de espera por consulta (`8`). |
+| `NOMINATIM_PAUSA` | Segundos entre consultas (`1.1`; la política de Nominatim permite una por segundo). |
+
+**Cómo se comporta con el servicio externo**
+
+- Identifica la aplicación con `User-Agent` y no espera indefinidamente (`timeout`).
+- Hace una consulta por segundo como máximo y consulta una sola vez las direcciones repetidas del mismo lote.
+- Nunca vuelve a consultar un inmueble que ya tiene ubicación (salvo con `--forzar`).
+- Si el servicio falla (sin conexión, tiempo agotado, respuesta inválida), muestra un mensaje claro y sigue con
+  los demás inmuebles; si responde que se superó el límite de uso (HTTP 429), detiene el proceso.
+- Las pruebas simulan las respuestas del servicio: no usan internet.
+- Ver el mapa **nunca** consulta Nominatim: las coordenadas ya están guardadas. Si el mapa de fondo (CARTO) o la
+  librería Leaflet no cargan, la página muestra un aviso claro en lugar de quedar gris o en blanco, y los
+  marcadores siguen funcionando cuando solo falla el fondo.
+
+Datos de mapa © colaboradores de OpenStreetMap. Nominatim es un servicio público y gratuito para uso ligero:
+no está pensado para cargas masivas continuas.
+
+=======
+>>>>>>> origin/main
 ### Reportes y estadísticas
 
 | Reporte | Dirección | Quién lo ve |

@@ -102,14 +102,3 @@ Spring **no lee** archivos `.env`: usa variables del sistema (`set` en Windows, 
 | Puertos ocupados | Spring: `set SERVER_PORT=8081` y en Django `SPRING_BASE_URL=http://localhost:8081`. Django: cambia el puerto en el script y `DJANGO_URL` en Spring. |
 | `pip install` falla en `mysqlclient` | En Windows usa Python 3.12–3.13 de 64 bits (hay rueda precompilada); en Linux instala `libmariadb-dev` y `pkg-config`. |
 
-## Qué cambió al combinar los dos ZIP
-
-- **Base del repositorio:** `InmoVision3D.zip` (trae el historial de git y es el más reciente). Contiene el flujo de aprobación (`estadoPublicacion`) en Spring y el módulo Django de roles, revisión y CSV.
-- **Aporte de `..._con_mapa.zip`:** el mapa (incrustado en el inicio de Spring, botón "Ver en el mapa", Leaflet), el contador de planos 3D del panel admin y la limpieza del código PHP viejo en `main.js` / `admin.js`. Se fusionaron con el ancestro común (`2b9ab6a`); solo `HomeController.java` y `application.yaml` tenían cambios de ambos lados y se resolvieron sin conflictos.
-- **Descartado:** el segundo Django (`modulo_django/core`) duplicaba los modelos de Java; su mapa se portó como la app `mapa`, que ahora usa los datos reales y respeta la aprobación. Los puertos `3307`/`8081` de ese ZIP eran de otra máquina; ahora son variables.
-- **Errores existentes corregidos:**
-  1. `settings.py`, `manage.py`, `wsgi.py` y `asgi.py` apuntaban a un paquete `approval_system` que no existe; Django no arrancaba.
-  2. `.gitignore` ignoraba `.env.example` (la plantilla nunca se subía a git).
-  3. El CSS de Django se había desincronizado del de Java (una prueba ya fallaba por eso).
-  4. El README mencionaba rutas y comandos inexistentes (`inmovision_django`, `cargar_demo`) y geocodificación con Nominatim que no está implementada.
-- **No se incluyó** `InmoVision/.env` (contiene tu contraseña) ni la carpeta `venv` (es específica de tu equipo).

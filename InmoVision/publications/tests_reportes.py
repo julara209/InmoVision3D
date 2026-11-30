@@ -1,6 +1,3 @@
-"""Pruebas de HU-012 (reporte de inmuebles), HU-013 (publicaciones por estado)
-y HU-014 (estadísticas del publicador)."""
-
 import csv
 import io
 import itertools

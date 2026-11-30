@@ -50,3 +50,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Contraseña local de Spring Boot
+application-local.yaml

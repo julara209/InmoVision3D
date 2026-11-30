@@ -1,15 +1,3 @@
-"""
-Roles del sistema y permisos de cada uno.
-
-Los tres roles son grupos de Django:
-
-* Administrador: aprueba, rechaza y devuelve publicaciones.
-* Publicador:    registra sus inmuebles y los carga de forma masiva.
-* Cliente:       solo consulta inmuebles aprobados.
-
-Un superusuario de Django cuenta siempre como Administrador.
-"""
-
 from django.apps import apps as registro_apps
 from django.contrib.auth.management import create_permissions
 from django.contrib.auth.models import Group, Permission
@@ -22,8 +10,6 @@ ROL_ADMINISTRADOR = "administrador"
 ROL_PUBLICADOR = "publicador"
 ROL_CLIENTE = "cliente"
 
-# Permisos de cada grupo (codename de los permisos que Django crea
-# automáticamente para cada modelo: add_, change_, view_, delete_).
 PERMISOS_PUBLICADOR = [
     "add_inmueble",
     "change_inmueble",
@@ -71,28 +57,17 @@ APPS_CON_PERMISOS = ("publications", "inmovision_java", "mapa")
 
 
 def _asegurar_permisos_de_modelos():
-    """
-    Django crea los permisos de cada app al final de SU migración, y el orden
-    entre apps no está garantizado. Se crean aquí de forma explícita para
-    poder asignarlos sin importar quién terminó primero.
-    """
     for etiqueta in APPS_CON_PERMISOS:
         create_permissions(registro_apps.get_app_config(etiqueta), verbosity=0)
 
 
 def crear_grupos_y_permisos():
-    """
-    Crea los tres grupos y les asigna sus permisos. Se puede ejecutar
-    cuantas veces se quiera sin duplicar nada.
-    """
     _asegurar_permisos_de_modelos()
 
     administrador, _ = Group.objects.get_or_create(name=GRUPO_ADMINISTRADOR)
     publicador, _ = Group.objects.get_or_create(name=GRUPO_PUBLICADOR)
     cliente, _ = Group.objects.get_or_create(name=GRUPO_CLIENTE)
-
-    # Administrador: permisos completos sobre los modelos de la app y solo
-    # lectura sobre los datos de la aplicación Java (inmovision_java).
+   
     administrador.permissions.set(
         Permission.objects.filter(content_type__app_label__in=("publications", "mapa"))
         | Permission.objects.filter(

@@ -1,18 +1,5 @@
 """
 Inicio de sesión único con la aplicación Java (Spring Boot).
-
-La cuenta vive en la tabla `usuarios` de Spring (contraseña BCrypt). Django no
-guarda ninguna contraseña de esos usuarios: al entrar comprueba el hash de Java y
-mantiene un usuario "sombra" de Django (sin contraseña usable) que solo sirve para
-la sesión, los grupos y los permisos.
-
-    Rol en Java   ->  Grupo en Django   ->  Qué puede hacer
-    ADMIN             Administrador         revisa publicaciones (/admin/), ve todo
-    PUBLICADOR        Publicador            panel propio y carga masiva CSV
-    CLIENTE           Cliente               catálogo y mapa
-
-Las sesiones de Spring y de Django son independientes (hay que iniciar sesión en
-cada una), pero el correo y la contraseña son los mismos.
 """
 
 import bcrypt
@@ -36,8 +23,6 @@ GRUPO_POR_ROL_JAVA = {
     "CLIENTE": GRUPO_CLIENTE,
 }
 
-# Hash BCrypt de relleno: se compara cuando el correo no existe para que responder
-# "no existe" y "clave incorrecta" tarde lo mismo.
 _HASH_DE_RELLENO = bcrypt.hashpw(b"relleno", bcrypt.gensalt(rounds=10))
 
 
@@ -45,7 +30,6 @@ def _hash_coincide(clave, hash_java):
     try:
         return bcrypt.checkpw(clave.encode("utf-8"), hash_java.encode("utf-8"))
     except (ValueError, TypeError):
-        # Hash con formato desconocido o clave demasiado larga para BCrypt.
         return False
 
 
@@ -110,8 +94,6 @@ class JavaUserBackend(ModelBackend):
                 email__iexact=username.strip()
             ).first()
         except DatabaseError:
-            # Las tablas de Java no existen (p. ej. SQLite de pruebas): se
-            # prueba con los usuarios propios de Django.
             return None
 
         if usuario_java is None or not usuario_java.activo:
