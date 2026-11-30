@@ -67,7 +67,7 @@ def rol_de(usuario):
     return None
 
 
-APPS_CON_PERMISOS = ("publications", "inmovision_java")
+APPS_CON_PERMISOS = ("publications", "inmovision_java", "mapa")
 
 
 def _asegurar_permisos_de_modelos():
@@ -94,7 +94,7 @@ def crear_grupos_y_permisos():
     # Administrador: permisos completos sobre los modelos de la app y solo
     # lectura sobre los datos de la aplicación Java (inmovision_java).
     administrador.permissions.set(
-        Permission.objects.filter(content_type__app_label="publications")
+        Permission.objects.filter(content_type__app_label__in=("publications", "mapa"))
         | Permission.objects.filter(
             content_type__app_label="inmovision_java",
             codename__startswith="view_",

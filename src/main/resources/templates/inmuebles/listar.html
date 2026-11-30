@@ -2,6 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="usuario-id" th:content="${usuarioActual != null ? usuarioActual.id : ''}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" th:href="@{/img/logo.png}" type="image/png" />
     <title>Explorar Inmuebles - InmoVision 3D</title>
@@ -20,6 +21,7 @@
         <nav class="adm-header-nav" id="mainNav">
             <a th:href="@{/}">Inicio</a>
             <a th:href="@{/inmuebles}" class="active"> Inmuebles</a>
+            <a th:href="|${djangoUrl}/mapa/|">Mapa</a>
             <a th:href="@{/inmuebles/publicar}" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Publicar</a>
         </nav>
 
@@ -29,10 +31,12 @@
             <div class="adm-dropdown" id="profileDropdown">
                 <a th:href="@{/usuario/perfil}">Mi perfil</a>
                 <a th:href="@{/usuario/mis-inmuebles}" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Mis Inmuebles</a>
+                <a th:href="|${djangoUrl}/publicaciones/cargar-csv/|" sec:authorize="hasRole('PUBLICADOR')">Carga masiva (CSV)</a>
                 <a th:href="@{/usuario/favoritos}">Favoritos</a>
                 <a th:href="@{/usuario/solicitudes}">Solicitudes</a>
                 <hr sec:authorize="hasRole('ADMIN')">
                 <a th:href="@{/admin/dashboard}" sec:authorize="hasRole('ADMIN')">Panel Admin</a>
+                <a th:href="|${djangoUrl}/admin/publications/inmueble/?estado_revision__exact=PENDIENTE|" sec:authorize="hasRole('ADMIN')">Revisar publicaciones</a>
                 <hr>
                 <a th:href="@{/auth/logout}">Cerrar sesión</a>
             </div>

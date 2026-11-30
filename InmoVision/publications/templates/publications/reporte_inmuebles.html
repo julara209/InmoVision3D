@@ -1,0 +1,103 @@
+{% extends "publications/base.html" %}
+
+{% block titulo %}Reporte de inmuebles - InmoVision 3D{% endblock %}
+
+{% block contenido %}
+<h1 class="page-title">Reportes</h1>
+<p class="page-sub">Consulta qué se está ofreciendo en la plataforma. Los filtros se combinan entre sí.</p>
+
+{% include "publications/_tabs_reportes.html" %}
+
+<form method="get" class="panel" novalidate>
+    {% include "publications/_campos_filtro.html" %}
+
+    <div class="acciones" style="margin: 6px 0 0;">
+        <button type="submit" class="btn btn-primary">Aplicar filtros</button>
+        <a class="btn btn-secondary" href="{% url 'reporte_inmuebles' %}">Limpiar</a>
+    </div>
+</form>
+
+{% if form.errors %}
+    <div class="alert alert-error">Corrige los filtros marcados para ver el reporte.</div>
+
+{% elif hay_resultados %}
+    {% with resumen=estadisticas.resumen %}
+        <div class="stats">
+            <div class="stat"><span>Total de inmuebles</span><strong>{{ resumen.total }}</strong></div>
+            <div class="stat"><span>Precio promedio</span><strong>${{ resumen.promedio|floatformat:"0g" }}</strong></div>
+            <div class="stat"><span>Precio mínimo</span><strong>${{ resumen.minimo|floatformat:"0g" }}</strong></div>
+            <div class="stat"><span>Precio máximo</span><strong>${{ resumen.maximo|floatformat:"0g" }}</strong></div>
+        </div>
+    {% endwith %}
+
+    <div class="graficas">
+        <div class="panel">
+            <h2>Por tipo de inmueble</h2>
+            <p class="ayuda">Cantidad y precio promedio</p>
+            {% include "publications/_barras.html" with filas=estadisticas.por_tipo con_promedio=True %}
+        </div>
+        <div class="panel">
+            <h2>Por modalidad</h2>
+            <p class="ayuda">Cantidad y precio promedio</p>
+            {% include "publications/_barras.html" with filas=estadisticas.por_operacion con_promedio=True %}
+        </div>
+        <div class="panel">
+            <h2>Por ubicación</h2>
+            <p class="ayuda">Cantidad y precio promedio</p>
+            {% include "publications/_barras.html" with filas=estadisticas.por_ciudad con_promedio=True %}
+        </div>
+    </div>
+
+    <div class="acciones" style="justify-content: space-between; align-items: center;">
+        <h2 style="font-size: 1.3rem;">Resultados ({{ pagina.paginator.count }})</h2>
+        <a class="btn btn-secondary btn-sm" href="?{{ consulta }}&amp;exportar=csv">Exportar a CSV</a>
+    </div>
+
+    <div class="tabla-wrap">
+        <table class="tabla">
+            <thead>
+                <tr>
+                    <th>Título</th>
+                    <th>Tipo</th>
+                    <th>Modalidad</th>
+                    <th>Ubicación</th>
+                    <th>Precio</th>
+                    <th>Estado</th>
+                    <th>Publicador</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inmueble in pagina %}
+                    <tr>
+                        <td><a href="{% url 'admin:publications_inmueble_change' inmueble.pk %}">{{ inmueble.titulo }}</a></td>
+                        <td>{{ inmueble.get_tipo_display }}</td>
+                        <td>{{ inmueble.get_operacion_display }}</td>
+                        <td>{{ inmueble.ciudad|default:"-" }}</td>
+                        <td>${{ inmueble.precio|floatformat:"0g" }}</td>
+                        <td><span class="chip {{ inmueble.estado_revision }}">{{ inmueble.get_estado_revision_display }}</span></td>
+                        <td>{% if inmueble.publicador %}{{ inmueble.publicador.first_name|default:inmueble.publicador.username }}{% else %}-{% endif %}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+        <nav class="paginacion" aria-label="Páginas de resultados">
+            {% if pagina.has_previous %}
+                <a href="?{{ consulta }}&amp;page={{ pagina.previous_page_number }}">&larr; Anterior</a>
+            {% endif %}
+            <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+            {% if pagina.has_next %}
+                <a href="?{{ consulta }}&amp;page={{ pagina.next_page_number }}">Siguiente &rarr;</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+
+{% else %}
+    <div class="vacio">
+        <strong>No se encontraron inmuebles con los filtros seleccionados.</strong>
+        <p style="margin-top: 6px;">Prueba ampliando el rango de precio o quitando algún filtro.</p>
+    </div>
+{% endif %}
+{% endblock %}

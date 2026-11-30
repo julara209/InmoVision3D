@@ -1,0 +1,14 @@
+{% extends "publications/base.html" %}
+
+{% block titulo %}Página no encontrada - InmoVision 3D{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+
+{% block cuerpo %}
+<div class="auth-container">
+    <div class="auth-box" style="text-align: center;">
+        <h2>Página no encontrada</h2>
+        <p class="auth-sub">La dirección no existe o el contenido ya no está disponible.</p>
+        <a class="btn btn-primary" href="{% url 'inicio' %}">Volver al inicio</a>
+    </div>
+</div>
+{% endblock %}

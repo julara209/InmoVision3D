@@ -3,7 +3,6 @@
 document.addEventListener('DOMContentLoaded', function() {
     initMobileMenu();
     initDropdownMenu();
-    initFavorites();
     initSmoothScroll();
     initHeaderScroll();
     initUploadPreview();
@@ -50,60 +49,6 @@ function initDropdownMenu() {
             }
         });
     }
-}
-
-/* Sistema de favoritos*/
-function initFavorites() {
-    const favoriteButtons = document.querySelectorAll('.btn-favorite');
-
-    favoriteButtons.forEach(btn => {
-        btn.addEventListener('click', async function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            const inmuebleId = this.dataset.inmuebleId;
-            
-            try {
-                const response = await fetch('api/favoritos.php', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/x-www-form-urlencoded',
-                    },
-                    body: `action=toggle&inmueble_id=${inmuebleId}`
-                });
-
-                const data = await response.json();
-
-                if (data.require_login) {
-                    // Redirigir al login
-                    window.location.href = 'views/auth/login.php?redirect=' + encodeURIComponent(window.location.href);
-                    return;
-                }
-
-                if (data.success) {
-                    this.classList.toggle('active', data.is_favorite);
-                    
-                    // Animación
-                    this.style.transform = 'scale(1.2)';
-                    setTimeout(() => {
-                        this.style.transform = '';
-                    }, 200);
-
-                    // Si estamos en la página de favoritos, eliminar la card
-                    if (!data.is_favorite && document.querySelector('.favoritos-page')) {
-                        const card = this.closest('.inmueble-card, .favorito-card');
-                        if (card) {
-                            card.style.opacity = '0';
-                            card.style.transform = 'translateX(-20px)';
-                            setTimeout(() => card.remove(), 300);
-                        }
-                    }
-                }
-            } catch (error) {
-                console.error('Error al actualizar favorito:', error);
-            }
-        });
-    });
 }
 
 /**
@@ -315,8 +260,6 @@ function loadMoreInmuebles(url, container) {
                     container.appendChild(card);
                 });
 
-                // Reinicializar favoritos para las nuevas cards
-                initFavorites();
             }
         })
         .catch(error => {
@@ -345,7 +288,7 @@ function createInmuebleCard(inmueble) {
             </button>
         </div>
         <div class="card-content">
-            <h3><a href="views/inmuebles/detalle.php?id=${inmueble.id}">${inmueble.titulo}</a></h3>
+            <h3><a href="/inmuebles/${inmueble.id}">${inmueble.titulo}</a></h3>
             <p class="card-location">${inmueble.ubicacion}</p>
             <div class="card-features">
                 <span>${inmueble.habitaciones} Hab.</span>
@@ -354,8 +297,8 @@ function createInmuebleCard(inmueble) {
             </div>
             <p class="card-price">${formatPrice(inmueble.precio)}${inmueble.operacion === 'arriendo' ? '/mes' : ''}</p>
             <div class="card-buttons">
-                <a href="views/planos/visor.php?inmueble=${inmueble.id}" class="btn-plano">Ver Plano 2D/3D</a>
-                <a href="views/inmuebles/detalle.php?id=${inmueble.id}" class="btn-contacto">Ver Detalles</a>
+                <a href="/planos/visor3d/${inmueble.id}" class="btn-plano">Ver Plano 2D/3D</a>
+                <a href="/inmuebles/${inmueble.id}" class="btn-contacto">Ver Detalles</a>
             </div>
         </div>
     `;
@@ -369,7 +312,7 @@ function cambiarImagen(elemento, src) {
 function inicializarFavoritos() {
     document.addEventListener('click', function (e) {
         const boton = e.target.closest('.btn-favorite, .btn-favorito-lg');
-        if (!boton) return;
+        if (!boton || boton.id === 'btnFavorito') return; // el detalle maneja el suyo
         e.preventDefault();
         toggleFavorito(boton);
     });
@@ -387,28 +330,28 @@ function inicializarFavoritos() {
 
 async function toggleFavorito(boton) {
     if (boton.dataset.loading === '1') return; // evita doble clic mientras carga
-    boton.dataset.loading = '1';
-    boton.disabled = true;
 
+    const usuarioId = (document.querySelector('meta[name="usuario-id"]') || {}).content;
     const inmuebleId = boton.dataset.inmuebleId;
 
+    // Sin sesión: guardamos la intención y mandamos al login
+    if (!usuarioId) {
+        sessionStorage.setItem('favoritoPendiente', inmuebleId);
+        window.location.href = '/auth/login';
+        return;
+    }
+
+    boton.dataset.loading = '1';
+    boton.disabled = true;
+    const eraFavorito = boton.classList.contains('active');
+
     try {
-        const response = await fetch('/InmoVision3D/Api/FavoritosApi.php', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=toggle&inmueble_id=${inmuebleId}`
-        });
-        const data = await response.json();
-
-        if (data.require_login) {
-            sessionStorage.setItem('favoritoPendiente', inmuebleId);
-            window.location.href = '/InmoVision3D/views/auth/login.php?redirect='
-                + encodeURIComponent(window.location.href);
-            return;
-        }
-
-        if (data.success) {
-            actualizarUIFavorito(boton, data.is_favorite);
+        const response = await fetch(
+            `/api/favoritos?usuarioId=${usuarioId}&inmuebleId=${inmuebleId}`,
+            { method: eraFavorito ? 'DELETE' : 'POST' }
+        );
+        if (response.ok) {
+            actualizarUIFavorito(boton, !eraFavorito);
         }
     } catch (error) {
         console.error('Error favoritos:', error);

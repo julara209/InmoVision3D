@@ -268,6 +268,7 @@
     <nav class="adm-header-nav" id="mainNav">
         <a href="/">Inicio</a>
         <a href="/inmuebles">Inmuebles</a>
+        <a th:href="|${djangoUrl}/mapa/|">Mapa</a>
         <a href="/inmuebles/publicar" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Publicar</a>
     </nav>
 
@@ -277,10 +278,12 @@
         <div class="adm-dropdown" id="profileDropdown">
             <a href="/usuario/perfil" class="active"> Mi perfil</a>
             <a href="/usuario/mis-inmuebles" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Mis Inmuebles</a>
+            <a th:href="|${djangoUrl}/publicaciones/cargar-csv/|" sec:authorize="hasRole('PUBLICADOR')">Carga masiva (CSV)</a>
             <a href="/usuario/favoritos"> Favoritos </a>
             <a href="/usuario/solicitudes"> Solicitudes </a>
             <hr sec:authorize="hasRole('ADMIN')">
             <a href="/admin/dashboard" sec:authorize="hasRole('ADMIN')"> Panel Admin </a>
+            <a th:href="|${djangoUrl}/admin/publications/inmueble/?estado_revision__exact=PENDIENTE|" sec:authorize="hasRole('ADMIN')">Revisar publicaciones</a>
             <hr>
             <a href="/auth/logout"> Cerrar sesión </a>
         </div>

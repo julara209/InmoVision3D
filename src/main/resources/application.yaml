@@ -3,8 +3,11 @@ spring:
     name: InmoVision3D
 
   datasource:
-    url: jdbc:mariadb://localhost:3306/inmovision3d
-    username: root
+    # Mismas variables que el módulo Django (InmoVision/.env.example): los dos
+    # sistemas usan la MISMA base de datos. Sin variables definidas se conecta
+    # a MariaDB local: localhost:3306, base inmovision3d, usuario root, sin clave.
+    url: jdbc:mariadb://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:inmovision3d}
+    username: ${DB_USER:root}
     password: ${DB_PASSWORD:}
 
   jpa:
@@ -24,6 +27,14 @@ spring:
 
 app:
   upload-dir: src/main/resources/static/uploads
+
+  # Módulo Django (aprobación de publicaciones, carga masiva CSV y mapa).
+  # Los menús de esta aplicación enlazan hacia esta dirección.
+  django-url: ${DJANGO_URL:http://localhost:8000}
+
+  # Mapa de inmuebles (módulo Django). Se muestra dentro de la página de inicio.
+  # Déjalo vacío (mapa-url: "") para ocultar la sección del mapa.
+  mapa-url: ${app.django-url}/mapa/
 
 server:
   port: 8080

@@ -162,21 +162,9 @@ function printTable(tableId) {
     printWindow.print();
 }
 
-// Load statistics for dashboard
-async function loadDashboardStats() {
-    try {
-        const response = await fetch(BASE_URL + 'api/estadisticas.php?admin=1');
-        const data = await response.json();
-        
-        if (data.success) {
-            if (document.getElementById('planos3d-count')) {
-                document.getElementById('planos3d-count').textContent = data.planos3d || 0;
-            }
-        }
-    } catch (error) {
-        console.error('Error loading stats:', error);
-    }
-}
+// Las estadísticas del dashboard (usuarios, inmuebles, planos 3D...) ahora las calcula
+// el servidor (AdminViewController) y Thymeleaf las pinta en la página.
+function loadDashboardStats() { /* sin llamadas a PHP */ }
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', function() {

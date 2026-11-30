@@ -1,0 +1,20 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Error del servidor - InmoVision 3D</title>
+    {# Página independiente: se muestra cuando falló algo interno, así que no depende de la plantilla base. #}
+    <link rel="stylesheet" href="{% static 'publications/css/styles.css' %}">
+    <link rel="stylesheet" href="{% static 'publications/css/django.css' %}">
+</head>
+<body class="auth-page">
+    <main class="auth-container">
+        <div class="auth-box" style="text-align: center;">
+            <h2>Algo salió mal</h2>
+            <p class="auth-sub">Tuvimos un problema interno. Ya quedó registrado; intenta de nuevo en unos minutos.</p>
+            <a class="btn btn-primary" href="/">Volver al inicio</a>
+        </div>
+    </main>
+</body>
+</html>

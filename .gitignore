@@ -5,6 +5,7 @@ venv/
 
 # Base de datos local
 django_approval/db.sqlite3
+InmoVision/db.sqlite3
 
 # Archivos temporales de Python
 __pycache__/
@@ -13,6 +14,7 @@ __pycache__/
 # Variables de entorno
 .env
 .env.*
+!.env.example
 
 # Archivos del editor
 HELP.md

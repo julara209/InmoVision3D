@@ -336,10 +336,14 @@ table.tabla {
     color: var(--color-warning);
 }
 
-.chip.RECHAZADA,
-.chip.DEVUELTA {
+.chip.RECHAZADA {
     background: rgba(239, 68, 68, 0.15);
     color: var(--color-error);
+}
+
+.chip.DEVUELTA {
+    background: rgba(249, 115, 22, 0.15);
+    color: var(--color-secondary);
 }
 
 .observacion {
@@ -408,4 +412,275 @@ table.tabla {
     background: rgba(239, 68, 68, 0.1);
     border: 1px solid rgba(239, 68, 68, 0.35);
     font-size: 0.9rem;
+}
+
+/* ==========================================================================
+   Reportes y estadísticas (HU-012, HU-013, HU-014)
+   ========================================================================== */
+
+/* ---- Pestañas ----------------------------------------------------------- */
+.tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--overlay-4);
+}
+
+.tabs a {
+    padding: 10px 18px;
+    margin-bottom: -1px;
+    color: var(--color-gray-light);
+    font-weight: 500;
+    border-bottom: 2px solid transparent;
+    transition: color 0.15s, border-color 0.15s;
+}
+
+.tabs a:hover {
+    color: var(--color-light);
+}
+
+.tabs a.active {
+    color: var(--color-primary);
+    border-bottom-color: var(--color-primary);
+}
+
+/* ---- Filtros ------------------------------------------------------------ */
+.filtros-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 0 18px;
+}
+
+/* ---- Tarjetas de cifras ------------------------------------------------- */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.stat {
+    padding: 18px 20px;
+    border-radius: var(--radius);
+    background: var(--panel-bg);
+    border: 1px solid var(--overlay-4);
+    box-shadow: var(--shadow-sm);
+}
+
+.stat span {
+    display: block;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-gray-light);
+    margin-bottom: 6px;
+}
+
+.stat strong {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: var(--color-light);
+}
+
+.stat .stat-pct {
+    display: block;
+    margin-top: 2px;
+    font-style: normal;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.aviso-revision {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+    padding: 14px 20px;
+    border-radius: var(--radius);
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    color: var(--color-text-soft);
+}
+
+/* ---- Gráficas ----------------------------------------------------------- */
+.graficas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 20px;
+    margin-bottom: 8px;
+}
+
+.graficas.dos {
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+}
+
+.graficas .panel {
+    margin-bottom: 0;
+}
+
+.graficas .panel h2 {
+    margin-bottom: 2px;
+}
+
+.graficas .ayuda {
+    margin-bottom: 16px;
+}
+
+.barras {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.barra-fila {
+    display: grid;
+    grid-template-columns: minmax(70px, 120px) 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 3px;
+    font-size: 0.9rem;
+}
+
+.barra-etiqueta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-soft);
+}
+
+.barra-pista {
+    height: 12px;
+    border-radius: 50px;
+    background: var(--overlay-3);
+    overflow: hidden;
+}
+
+.barra-relleno {
+    height: 100%;
+    border-radius: 50px;
+    background: var(--color-primary);
+    transition: width 0.4s ease;
+}
+
+.barra-valor {
+    min-width: 24px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--color-light);
+}
+
+/* Precio promedio: segunda línea, alineada con la barra */
+.barra-extra {
+    grid-column: 2 / -1;
+    font-size: 0.78rem;
+    color: var(--color-gray-light);
+}
+
+/* Torta hecha solo con CSS (conic-gradient) */
+.torta-caja {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 24px;
+}
+
+.torta {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    flex-shrink: 0;
+    border-radius: 50%;
+}
+
+.torta-centro {
+    position: absolute;
+    inset: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--panel-bg);
+}
+
+.torta-centro strong {
+    font-size: 1.6rem;
+    color: var(--color-light);
+}
+
+.torta-centro span {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--color-gray-light);
+}
+
+.leyenda {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--color-text-soft);
+}
+
+.leyenda li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.leyenda i {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+}
+
+.leyenda b {
+    margin-left: 4px;
+    color: var(--color-light);
+}
+
+/* ---- Tablas y paginación ------------------------------------------------ */
+.tabla tr.fila-total td {
+    background: var(--overlay-2);
+    color: var(--color-light);
+}
+
+.paginacion {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    color: var(--color-gray-light);
+}
+
+.paginacion a {
+    color: var(--color-primary);
+    font-weight: 500;
+}
+
+.paginacion a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+    .barra-fila {
+        grid-template-columns: minmax(60px, 90px) 1fr auto;
+    }
+
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .stat {
+        padding: 14px;
+    }
+
+    .stat strong {
+        font-size: 1.3rem;
+    }
 }

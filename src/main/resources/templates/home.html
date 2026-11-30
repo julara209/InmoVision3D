@@ -2,6 +2,7 @@
 <html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="usuario-id" th:content="${usuarioActual != null ? usuarioActual.id : ''}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" th:href="@{/img/logo.png}" type="image/png" />
     <title>InmoVision 3D - Tu Hogar Ideal</title>
@@ -22,6 +23,7 @@
         <nav class="adm-header-nav" id="mainNav">
             <a th:href="@{/}" class="active">Inicio</a>
             <a th:href="@{/inmuebles}">Inmuebles</a>
+            <a href="#mapa-inmuebles" th:if="${mapaUrl != null and !mapaUrl.isEmpty()}">Mapa</a>
             <a th:href="@{/inmuebles/publicar}" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Publicar</a>
         </nav>
 
@@ -31,10 +33,12 @@
             <div class="adm-dropdown" id="profileDropdown">
                 <a th:href="@{/usuario/perfil}">Mi perfil</a>
                 <a th:href="@{/usuario/mis-inmuebles}" sec:authorize="hasAnyRole('PUBLICADOR','ADMIN')">Mis Inmuebles</a>
+                <a th:href="|${djangoUrl}/publicaciones/cargar-csv/|" sec:authorize="hasRole('PUBLICADOR')">Carga masiva (CSV)</a>
                 <a th:href="@{/usuario/favoritos}">Favoritos</a>
                 <a th:href="@{/usuario/solicitudes}">Solicitudes</a>
                 <hr sec:authorize="hasRole('ADMIN')">
                 <a th:href="@{/admin/dashboard}" sec:authorize="hasRole('ADMIN')">Panel Admin</a>
+                <a th:href="|${djangoUrl}/admin/publications/inmueble/?estado_revision__exact=PENDIENTE|" sec:authorize="hasRole('ADMIN')">Revisar publicaciones</a>
                 <hr>
                 <a th:href="@{/auth/logout}">Cerrar sesión</a>
             </div>
@@ -146,12 +150,37 @@
                             <a th:href="@{'/planos/visor3d/' + ${inmueble.id}}" class="btn-plano">Ver Plano 2D/3D</a>
                             <a th:href="@{/inmuebles/{id}(id=${inmueble.id})}" class="btn-contacto">Ver Detalles</a>
                         </div>
+                        <a href="#mapa-inmuebles" class="btn-ver-mapa" th:if="${mapaUrl != null and !mapaUrl.isEmpty()}"
+                           th:data-inmueble-id="${inmueble.id}">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            Ver en el mapa
+                        </a>
                     </div>
                 </div>
             </div>
 
             <div style="text-align: center; margin-top: 40px;">
                 <a th:href="@{/inmuebles}" class="btn btn-primary btn-lg">Ver Todos los Inmuebles</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Mapa de inmuebles (módulo Django incrustado en la propia página) -->
+    <section class="mapa-section" id="mapa-inmuebles" th:if="${mapaUrl != null and !mapaUrl.isEmpty()}">
+        <div class="section-container">
+            <h2 class="section-title">Explora el <span class="highlight">Mapa</span></h2>
+            <p class="mapa-section-sub">Mira dónde está cada inmueble disponible. Toca un precio para ver su ficha, su plano 2D y su recorrido 3D.</p>
+
+            <div class="mapa-embed" id="mapaEmbed" th:data-mapa-url="${mapaUrl}">
+                <iframe id="mapaFrame" title="Mapa de inmuebles disponibles" loading="lazy"
+                        referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                <div class="mapa-embed-fallback" id="mapaFallback" hidden>
+                    <p>No pudimos cargar el mapa en este momento.</p>
+                    <a th:href="@{/inmuebles}" class="btn btn-primary">Ver el listado de inmuebles</a>
+                </div>
             </div>
         </div>
     </section>
@@ -247,6 +276,7 @@
             <div class="footer-links">
                 <h4>Enlaces</h4>
                 <a th:href="@{/inmuebles}">Ver Inmuebles</a>
+                <a href="#mapa-inmuebles" th:if="${mapaUrl != null and !mapaUrl.isEmpty()}">Mapa</a>
                 <a href="#nosotros">Quiénes Somos</a>
                 <a href="#servicios">Servicios</a>
             </div>
@@ -281,5 +311,47 @@
 
     <script th:src="@{/js/main.js}"></script>
     <script th:src="@{/js/three-background.js}"></script>
+    <script>
+    /* Mapa incrustado: carga diferida + "Ver en el mapa" desde las tarjetas */
+    (function () {
+        var cont = document.getElementById('mapaEmbed');
+        if (!cont) return;
+        var frame = document.getElementById('mapaFrame');
+        var fallback = document.getElementById('mapaFallback');
+        var base = cont.getAttribute('data-mapa-url');
+        var cargado = false;
+
+        function urlMapa(id) {
+            var sep = base.indexOf('?') === -1 ? '?' : '&';
+            return base + sep + 'embed=1' + (id ? '&id=' + encodeURIComponent(id) : '');
+        }
+
+        function cargar(id) {
+            cargado = true;
+            var temporizador = setTimeout(function () {
+                fallback.hidden = false;
+            }, 15000);
+            frame.onload = function () { clearTimeout(temporizador); fallback.hidden = true; };
+            frame.src = urlMapa(id);
+        }
+
+        if ('IntersectionObserver' in window) {
+            var obs = new IntersectionObserver(function (entradas) {
+                if (entradas[0].isIntersecting && !cargado) { cargar(); obs.disconnect(); }
+            }, { rootMargin: '300px' });
+            obs.observe(cont);
+        } else {
+            cargar();
+        }
+
+        document.querySelectorAll('.btn-ver-mapa').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                cargar(btn.getAttribute('data-inmueble-id'));
+                cont.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            });
+        });
+    })();
+    </script>
 </body>
 </html>

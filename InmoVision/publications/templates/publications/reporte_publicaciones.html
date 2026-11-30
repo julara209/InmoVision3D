@@ -1,0 +1,115 @@
+{% extends "publications/base.html" %}
+
+{% block titulo %}Publicaciones por estado - InmoVision 3D{% endblock %}
+
+{% block contenido %}
+<h1 class="page-title">Reportes</h1>
+<p class="page-sub">Controla la calidad de lo publicado y cuánto trabajo de revisión tienes.</p>
+
+{% include "publications/_tabs_reportes.html" %}
+
+<form method="get" class="panel" novalidate>
+    {% include "publications/_campos_filtro.html" %}
+
+    <div class="acciones" style="margin: 6px 0 0;">
+        <button type="submit" class="btn btn-primary">Aplicar filtros</button>
+        <a class="btn btn-secondary" href="{% url 'reporte_publicaciones' %}">Limpiar</a>
+    </div>
+</form>
+
+{% if form.errors %}
+    <div class="alert alert-error">Corrige los filtros marcados para ver el reporte.</div>
+
+{% elif hay_resultados %}
+    {% if pendientes %}
+        <div class="aviso-revision">
+            <span><strong>{{ pendientes }}</strong> publicaci{{ pendientes|pluralize:"ón,ones" }} esperando revisión.</span>
+            <a class="btn btn-primary btn-sm" href="{{ url_revisar }}">Revisar pendientes</a>
+        </div>
+    {% endif %}
+
+    <div class="stats">
+        {% for estado in estados %}
+            <div class="stat">
+                <span>{{ estado.etiqueta }}s</span>
+                <strong>{{ estado.total }}</strong>
+                <em class="stat-pct" style="color: {{ estado.color }};">{{ estado.porcentaje }} %</em>
+            </div>
+        {% endfor %}
+    </div>
+
+    <div class="graficas dos">
+        <div class="panel">
+            <h2>Distribución por estado</h2>
+            <p class="ayuda">Total: {{ total }} publicaci{{ total|pluralize:"ón,ones" }}</p>
+            <div class="torta-caja">
+                <div class="torta" style="background: {{ torta }};" role="img" aria-label="Gráfica de torta de publicaciones por estado">
+                    <div class="torta-centro"><strong>{{ total }}</strong><span>total</span></div>
+                </div>
+                <ul class="leyenda">
+                    {% for estado in estados %}
+                        <li><i style="background: {{ estado.color }};"></i>{{ estado.etiqueta }} <b>{{ estado.porcentaje }} %</b></li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Cantidad por estado</h2>
+            <p class="ayuda">Comparación entre estados</p>
+            {% include "publications/_barras.html" with filas=estados %}
+        </div>
+    </div>
+
+    <h2 style="font-size: 1.3rem; margin-bottom: 12px;">Detalle por estado</h2>
+    <div class="tabla-wrap">
+        <table class="tabla">
+            <thead>
+                <tr><th>Estado</th><th>Publicaciones</th><th>Porcentaje del total</th></tr>
+            </thead>
+            <tbody>
+                {% for estado in estados %}
+                    <tr>
+                        <td><span class="chip {{ estado.codigo }}">{{ estado.etiqueta }}</span></td>
+                        <td>{{ estado.total }}</td>
+                        <td>{{ estado.porcentaje }} %</td>
+                    </tr>
+                {% endfor %}
+                <tr class="fila-total">
+                    <td><strong>Total</strong></td>
+                    <td><strong>{{ total }}</strong></td>
+                    <td><strong>100 %</strong></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    {% if ranking %}
+        <h2 style="font-size: 1.3rem; margin: 28px 0 6px;">Publicadores con más rechazos</h2>
+        <p class="ayuda" style="margin-bottom: 12px;">Publicaciones rechazadas o devueltas sobre el total que envió cada uno.</p>
+        <div class="tabla-wrap">
+            <table class="tabla">
+                <thead>
+                    <tr><th>Publicador</th><th>Rechazadas o devueltas</th><th>Enviadas</th><th>Porcentaje</th></tr>
+                </thead>
+                <tbody>
+                    {% for fila in ranking %}
+                        <tr>
+                            <td>{{ fila.nombre }}</td>
+                            <td>{{ fila.no_aprobadas }}</td>
+                            <td>{{ fila.total }}</td>
+                            <td>{{ fila.porcentaje }} %</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+{% else %}
+    <div class="vacio">
+        <strong>No hay publicaciones con los filtros seleccionados.</strong>
+        <p style="margin-top: 6px;">Prueba ampliando el rango de fechas o eligiendo otro publicador.</p>
+    </div>
+{% endif %}
+{% endblock %}
